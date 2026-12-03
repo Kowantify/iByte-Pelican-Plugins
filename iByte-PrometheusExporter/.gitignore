@@ -3,12 +3,12 @@
 .acceptance/
 
 # Runtime-generated release config (setup.sh writes these; examples are committed instead)
-release/Monitoring Setup/.env
-release/Monitoring Setup/.setup.lock
-release/Monitoring Setup/prometheus.yml
-release/Monitoring Setup/secrets/
-release/Monitoring Setup/provisioning/
-release/Monitoring Setup/dashboards/
+monitoring/.env
+monitoring/.setup.lock
+monitoring/prometheus.yml
+monitoring/secrets/
+monitoring/provisioning/
+monitoring/dashboards/
 
 # Dependency/vendor dirs
 vendor/

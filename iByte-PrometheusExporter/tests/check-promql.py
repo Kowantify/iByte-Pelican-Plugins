@@ -5,7 +5,7 @@ from urllib.request import urlopen
 
 # Extract expressions with a simple regex instead of spawning node (permission denied
 # for the host node binary inside the acceptance distro).
-file = '/mnt/c/Users/kakow/OneDrive/Desktop/Production/Code/Pelican Extensions/iByte-PrometheusExporter/release/Monitoring Setup/dashboard.json'
+file = '/mnt/c/Users/kakow/OneDrive/Desktop/Production/Code/Pelican Extensions/iByte-PrometheusExporter/monitoring/dashboard.json'
 expressions = set(re.findall(r'"expr":\s*"((?:[^"\\]|\\.)*)"', open(file).read()))
 queries = [json.loads(f'"{expr}"') for expr in expressions]
 

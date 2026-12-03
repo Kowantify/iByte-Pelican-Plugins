@@ -21,23 +21,33 @@ fi
 NODE_ID=
 BUILD_ONLY=0
 ROLLBACK=0
+SOURCE_DIR=
+OUTPUT=
 while (($#)); do
  case "$1" in
   --node-id) NODE_ID=${2:?}; shift 2;;
   --build-only) BUILD_ONLY=1; shift;;
+  --source-dir) SOURCE_DIR=${2:?}; shift 2;;
+  --output) OUTPUT=${2:?}; shift 2;;
   --rollback) ROLLBACK=1; shift;;
-  --help) echo 'Usage: sudo bash install-wings.sh [--node-id NUMBER] [--rollback]'; exit 0;;
+  --help) echo 'Usage: sudo bash install-wings.sh [--node-id NUMBER] [--rollback]'; echo 'Build only: bash install-wings.sh --build-only [--source-dir PATH] [--output PATH]'; exit 0;;
   *) echo "Unknown option: $1" >&2; exit 1;;
  esac
 done
 die(){ echo "ERROR: $*" >&2; exit 1; }
-[[ $EUID == 0 || -n $FIXTURE_ROOT ]] || die 'Run with sudo bash install-wings.sh.'
+[[ -z $SOURCE_DIR && -z $OUTPUT || $BUILD_ONLY == 1 ]] || die 'Source/output options require --build-only.'
+if [[ $BUILD_ONLY == 1 && -n $OUTPUT ]]; then
+ install -d -m 0700 "$OUTPUT"
+ STATE=$(cd -- "$OUTPUT" && pwd)
+ CACHE="$STATE/cache"
+fi
+[[ $EUID == 0 || -n $FIXTURE_ROOT || $BUILD_ONLY == 1 ]] || die 'Run with sudo bash install-wings.sh.'
 [[ $(uname -s) == Linux ]] || die 'Linux is required.'
 case $(uname -m) in x86_64) ARCH=amd64;; aarch64|arm64) ARCH=arm64;; *) die 'Unsupported CPU architecture.';; esac
 missing=()
 for tool in curl git jq tar gzip; do command -v "$tool" >/dev/null || missing+=("$tool"); done
 if ((${#missing[@]})); then
- if command -v apt-get >/dev/null; then
+ if [[ $EUID == 0 ]] && command -v apt-get >/dev/null; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
   apt-get install -y -qq --no-install-recommends ca-certificates "${missing[@]}"
@@ -52,7 +62,7 @@ SYSTEMD=0
 if [[ -n $FIXTURE_ROOT ]]; then
  [[ $(command -v systemctl) == "$FIXTURE_ROOT/mock/systemctl" ]] || die 'Fixture mode requires the fixture systemctl shim.'
 fi
-if command -v systemctl >/dev/null && [[ -d /run/systemd/system || -n $FIXTURE_ROOT ]]; then
+if [[ $BUILD_ONLY == 0 ]] && command -v systemctl >/dev/null && [[ -d /run/systemd/system || -n $FIXTURE_ROOT ]]; then
  SYSTEMD=1
  exec_start=$(systemctl show "$SERVICE" --property=ExecStart --value 2>/dev/null || true)
  if [[ -n $exec_start ]]; then
@@ -110,11 +120,16 @@ WINGS_TAG=$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name
 [[ $WINGS_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.+-][a-zA-Z0-9.-]+)?$ ]] || die 'Unexpected upstream Wings tag.'
 api "repos/pelican/wings/commits/$WINGS_TAG" "$WORK/wings-commit.json"
 WINGS_SHA=$(commit "$WORK/wings-commit.json")
-api "repos/$REPOSITORY/commits/main" "$WORK/patch-commit.json"
-PATCH_SHA=$(commit "$WORK/patch-commit.json")
 archive pelican/wings "$WINGS_SHA" "$WORK/wings"
-archive "$REPOSITORY" "$PATCH_SHA" "$WORK/patch"
-PATCH_ROOT="$WORK/patch/iByte-Restic"
+if [[ -n $SOURCE_DIR ]]; then
+ PATCH_ROOT=$(cd -- "$SOURCE_DIR" && pwd)
+ PATCH_SHA=local-working-tree
+else
+ api "repos/$REPOSITORY/commits/main" "$WORK/patch-commit.json"
+ PATCH_SHA=$(commit "$WORK/patch-commit.json")
+ archive "$REPOSITORY" "$PATCH_SHA" "$WORK/patch"
+ PATCH_ROOT="$WORK/patch/iByte-Restic"
+fi
 [[ -f $PATCH_ROOT/wings-addon/ibyte/restic/routes_linux.go ]] || die 'Public repository does not contain the Restic Wings addon.'
 ADDON_VERSION=$(awk -F '"' '/^const Version = / {print $2}' "$PATCH_ROOT/wings-addon/ibyte/restic/engine/engine.go")
 [[ $ADDON_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+-][a-zA-Z0-9.-]+)?$ ]] || die 'Unexpected addon version.'
@@ -164,6 +179,9 @@ build build -p 2 -mod=readonly -trimpath -buildvcs=false -ldflags='-s -w' -o "$W
 if [[ $BUILD_ONLY == 1 ]]; then
  install -m 0700 "$WORK/wings-bin" "$STATE/wings-built"
  install -m 0700 "$WORK/node-tool" "$STATE/node-tool-built"
+ prepared=$(mktemp -d "$STATE/source.XXXXXX")
+ cp -R "$WORK/wings/." "$prepared/"
+ jq -n --arg tag "$WINGS_TAG" --arg wings "$WINGS_SHA" --arg patch "$PATCH_SHA" --arg addon "$ADDON_VERSION" --arg source "$prepared" --arg sha "$(sha "$WORK/wings-bin")" '{wings_tag:$tag,wings_commit:$wings,patch_source:$patch,source_dir:$source,addon_version:$addon,sha256:$sha}' > "$STATE/build.json"
  echo "Build verified: $WINGS_TAG + Restic $ADDON_VERSION. Running Wings was not changed."
  exit 0
 fi
@@ -237,7 +255,7 @@ echo '3/3 Verifying installation...'
 if [[ $SYSTEMD == 1 && -f $CONFIG && -f $ADDON_CONFIG ]]; then
  if [[ $CHANGED == 1 ]]; then systemctl restart "$SERVICE"; else systemctl start "$SERVICE"; fi
  healthy=0
- for attempt in {1..15}; do
+ for attempt in {1..90}; do
   if "$HELPER" --mode health --config "$CONFIG" --addon "$ADDON_CONFIG" > "$WORK/health.log" 2>&1; then healthy=1; break; fi
   sleep 2
  done

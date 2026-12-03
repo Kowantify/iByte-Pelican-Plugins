@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const file = path.join(__dirname, '../release/Monitoring Setup/dashboard.json');
+const file = path.join(__dirname, '../monitoring/dashboard.json');
 const dashboard = JSON.parse(fs.readFileSync(file, 'utf8'));
 
 dashboard.templating.list = dashboard.templating.list.filter(v => v.name !== 'panel');

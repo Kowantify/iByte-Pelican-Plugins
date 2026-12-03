@@ -1,19 +1,50 @@
 {
-    "plugin":  "2.0.0",
-    "panel":  {
-                  "version":  "1.0.0-rc.2",
-                  "commit":  "f64a167eea349bfbb89cda8732eacf682a82a4b3",
-                  "tested_runtime":  false
-              },
-    "wings":  {
-                  "version":  "1.0.0-rc.1",
-                  "commit":  "7b489da7b8196d0b4baef3e2db062c06d743e2f9",
-                  "tested_runtime":  true
-              },
-    "laravel":  "13.38.0",
-    "prometheus_image":  "prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996",
-    "grafana_image":  "grafana/grafana:12.0.2@sha256:b5b59bfc7561634c2d7b136c4543d702ebcc94a3da477f21ff26f89ffd4214fa",
-    "images_digest_pinned":  true,
-    "production_ready":  false,
-    "zip_sha256":  "96616CD1AB938F6A5BA363F3913E6B1DCD5DAEFE2D394CB57786E8BC3C7156A3"
+    "plugin": "2.0.1",
+    "panel": {
+        "version": "1.0.0-rc.2",
+        "commit": "f64a167eea349bfbb89cda8732eacf682a82a4b3",
+        "tested_runtime": false
+    },
+    "wings": {
+        "version": "1.0.0-rc.1",
+        "commit": "7b489da7b8196d0b4baef3e2db062c06d743e2f9",
+        "tested_runtime": true
+    },
+    "laravel": "13.38.0",
+    "prometheus_image": "prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996",
+    "grafana_image": "grafana/grafana:12.0.2@sha256:b5b59bfc7561634c2d7b136c4543d702ebcc94a3da477f21ff26f89ffd4214fa",
+    "images_digest_pinned": true,
+    "production_ready": false,
+    "panel_constraint": "^1.0.0-rc.2",
+    "runtime_verification": {
+        "date": "2026-11-19",
+        "panel_version": "1.0.0-rc.4",
+        "php": "8.5.12",
+        "native_range_checks": 7,
+        "existing_merged_prometheus_scrape": "up",
+        "full_fixture_repeated": false,
+        "laravel": "13.43.0",
+        "node_and_addon_success_series": true
+    },
+    "admin_ui_verification": {
+        "date": "2026-11-20",
+        "cause": "Filament web component registry generated while plugins were incompatible",
+        "component_cache_rebuilt": true,
+        "web_component_cache_enabled_during_checks": true,
+        "running_in_console": false,
+        "root_admin_http_kernel_renders": {
+            "restic_index": 200,
+            "restic_stats": 200,
+            "restic_administrative": 200,
+            "prometheus_settings": 200,
+            "restic_backup_host_view": 200,
+            "restic_backup_host_edit": 200
+        },
+        "both_navigation_links_present": true,
+        "actual_https_anonymous_requests": {
+            "restic": 302,
+            "prometheus": 302
+        },
+        "interactive_browser_test": false
+    }
 }

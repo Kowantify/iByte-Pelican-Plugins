@@ -1,6 +1,6 @@
 # Install or update the Panel plugin
 
-Panel package 2.0.3 supports `^1.0.0-rc.2` and checks the actual required Panel services at runtime. Wings compatibility follows authenticated node identity, Restic protocol 1 and operation capabilities; release/build pins in `compatibility/versions.json` are metadata. Review RELEASE_HARDENING.md for remaining acceptance limits.
+The Panel plugin supports `^1.0.0-rc.2` and checks the actual required Panel services at runtime. Wings compatibility follows authenticated node identity, Restic protocol 1 and operation capabilities; release/build pins in `compatibility/versions.json` are metadata. Review [security and operating limits](SECURITY.md) for remaining acceptance limits.
 
 1. For a new node, install the matching Restic protocol 1 addon first (INSTALL_WINGS.md). Keep profiles, keys and rollback state. Existing compatible Restic protocol 1 addon nodes need no reinstall for this Panel-only update.
 2. In **Admin > Plugins > Import from file**, upload `Panel Plugin/ibyte-restic-v2.0.3.zip`, then use Install if offered. Update over the existing plugin ID; do not uninstall, unlink nodes or delete backups.
@@ -50,4 +50,4 @@ After confirmed local deletion, create normally on the same host. The matching n
 
 ## Delete a server without keeping backups
 
-Open the native admin server Delete dialog. Keep a fresh final backup is the default. To discard everything, choose Force delete server and destroy all Restic repositories, then enter your current Panel password. No server UUID is requested. The server is force deleted and captured local repository cleanup runs in the existing queue, without creating a final backup. Offline nodes stay pending until deletion is verified; encrypted keys/history remain. S3 and uncaptured repositories are unsupported for this combined action. See RECOVERY.md. This Panel-only update does not require reinstalling a compatible Wings preview.2 node.
+Open the native admin server Delete dialog. Keep a fresh final backup is the default. To discard everything, choose Force delete server and destroy all Restic repositories, then enter your current Panel password. No server UUID is requested. The server is force deleted and captured local repository cleanup runs in the existing queue, without creating a final backup. Offline nodes stay pending until deletion is verified; encrypted keys/history remain. S3 and uncaptured repositories are unsupported for this combined action. See RECOVERY.md. Compatible nodes do not require a reinstall for a Panel-only update.

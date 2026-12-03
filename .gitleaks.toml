@@ -1,0 +1,10 @@
+title = "Public source and history"
+[extend]
+useDefault = true
+
+# Go module checksums (including truncated diff hunk context) are public digests.
+# No product, release or history path is excluded.
+[allowlist]
+description = "Go module checksum lines"
+regexTarget = "line"
+regexes = ['''(?m)^(?:[ +\-]|@@.*@@ )?[A-Za-z0-9./_-]+ v[0-9][^ ]* h1:[A-Za-z0-9+/=]+[ \t\r]*$''']

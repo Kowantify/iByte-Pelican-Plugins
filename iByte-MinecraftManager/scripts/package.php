@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+if (!in_array('--candidate', $argv, true)) {
+    $argv = [__FILE__, 'iByte-MinecraftManager'];
+    require dirname(__DIR__, 2).'/scripts/package-plugin.php';
+    exit(0);
+}
 $root = dirname(__DIR__);
 $manifest = json_decode(file_get_contents($root . '/plugin/plugin.json'), true, 64, JSON_THROW_ON_ERROR);
 $id = $manifest['id'];

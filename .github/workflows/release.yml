@@ -1,0 +1,38 @@
+name: Release Panel plugin
+on:
+  push:
+    tags: ['ibyte-*-v*']
+permissions:
+  contents: read
+jobs:
+  checks:
+    uses: ./.github/workflows/check.yml
+  package:
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: '8.5'
+          extensions: zip
+          coverage: none
+      - name: Resolve exact manifest tag
+        id: project
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: php scripts/release-project.php >> "$GITHUB_OUTPUT"
+      - name: Package reviewed source
+        env:
+          PROJECT: ${{ steps.project.outputs.project }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: php scripts/package-plugin.php "$PROJECT"
+      - name: Publish immutable package and checksum
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT: ${{ steps.project.outputs.project }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$PROJECT/CHANGELOG.md"

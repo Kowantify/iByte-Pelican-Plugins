@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Central build only. Nodes receive precompiled, manifest-verified binaries.
+# Reproducible Restic source/runtime build for developer acceptance fixtures.
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd)
 SHA=6aa3a516ce654808a1f28f9fa21e9b7c8e6e90bf
 SRC="$ROOT/.build/restic-runtime"
-[[ $(go env GOVERSION) == go1.27.2 ]] || { echo 'Pinned Go 1.27.2 required' >&2; exit 1; }
+command -v go >/dev/null || { echo 'A compatible Go compiler is required.' >&2; exit 1; }
+export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never GIT_ASKPASS=/bin/false
 if [[ ! -d $SRC/.git ]]; then git clone https://github.com/restic/restic.git "$SRC"; fi
 [[ $(git -C "$SRC" rev-parse HEAD) == "$SHA" ]] || git -C "$SRC" checkout --detach "$SHA"
 [[ -z $(git -C "$SRC" status --porcelain --untracked-files=no) ]] || { echo 'Restic build checkout must be clean' >&2; exit 1; }

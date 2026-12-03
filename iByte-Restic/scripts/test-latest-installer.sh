@@ -146,6 +146,17 @@ must_fail
 "$FIXTURE/usr/local/bin/wings" version | grep -q 1.2.4
 unset BUSY
 echo 'PASS: active Restic work blocks replacement before the daemon is changed'
+service_hash=$(sha256sum "$FIXTURE/service-calls")
+daemon_hash=$(sha256sum "$FIXTURE/usr/local/bin/wings")
+bash "$PROJECT/install-wings.sh" --build-only --source-dir "$FIXTURE/seed/patch/iByte-Restic" --output "$FIXTURE/developer-build" > "$FIXTURE/output" 2>&1
+test -x "$FIXTURE/developer-build/wings-built"
+test -x "$FIXTURE/developer-build/node-tool-built"
+test -f "$FIXTURE/developer-build/build.json"
+test "$(jq -r .patch_source "$FIXTURE/developer-build/build.json")" = local-working-tree
+test -f "$(jq -r .source_dir "$FIXTURE/developer-build/build.json")/router.txt"
+test "$(sha256sum "$FIXTURE/service-calls")" = "$service_hash"
+test "$(sha256sum "$FIXTURE/usr/local/bin/wings")" = "$daemon_hash"
+echo 'PASS: local developer build shares latest source path without service or daemon changes'
 printf 'incompatible-upstream\n' > "$FIXTURE/seed/wings/router.txt"
 tar -czf "$FIXTURE/archives/wings.tgz" -C "$FIXTURE/seed" wings
 must_fail
@@ -154,4 +165,4 @@ grep -q 'routing contract' "$FIXTURE/output"
 echo 'PASS: incompatible upstream routing preserves the installed daemon'
 test "$(cat "$FIXTURE/etc/pelican/config.yml")" = preserve-native-config
 test "$(sha256sum "$FIXTURE/etc/pelican/ibyte-restic.json")" = "$profile_hash"
-echo 'Latest-source installer fixtures passed: 7 cases; fake downloads/compiler/systemd only.'
+echo 'Latest-source installer fixtures passed: 8 cases; fake downloads/compiler/systemd only.'

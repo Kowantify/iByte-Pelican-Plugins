@@ -1,14 +1,17 @@
-# Pinned source contract reviewed
+# Integration references
 
-Local read-only official source mirrors under `../iByte-Restic/.upstream`:
+Use official [Pelican Panel](https://github.com/pelican/panel), [Wings](https://github.com/pelican/wings), [plugin documentation](https://pelican.dev/docs/panel/advanced/plugins/) and [Prometheus exposition documentation](https://prometheus.io/docs/instrumenting/exposition_formats/) when updating contracts.
 
-| Component | Commit | Verified source behavior |
-|---|---|---|
-| Pelican Panel v1.0.0-rc.1 | `46fc1cf0ebce3f43a5dd38bb2c4a89ad0f668e00` | `AppServiceProvider` daemon HTTP macro uses the encrypted Node token. `Node::getConnectionAddress()` builds scheme/FQDN/port. `PluginService` autoloads plugin `src`, registers providers and views, then Filament plugin pages. Laravel lockfile has framework v13.35.0. |
-| Pelican Wings v1.0.0-rc.1 | `7b489da7b8196d0b4baef3e2db062c06d743e2f9` | `router.go` protects `GET /api/servers` with bearer authentication; the same daemon token also authorizes destructive API routes. `router_system.go::getAllServers` returns all `APIResponse` objects. `server.go::ToAPIResponse` includes utilization and sensitive configuration. |
-| Wings CPU | same commit | `environment/docker/stats.go::calculateDockerAbsoluteCpu` returns `100` for one logical core; ratio = `cpu_absolute / 100`. Values can exceed one core. |
-| Wings memory | same commit | `environment/docker/stats.go::calculateDockerMemory` subtracts inactive file cache from Docker usage when available. |
-| Wings disk | same commit | `server/resources.go::Proc` returns quota usage or `Filesystem::CachedUsage`. `server/filesystem/disk_space.go` caches game-directory scans; no source timestamp is in the all-server response. Five-second polling does not guarantee a new disk scan. |
-| Wings stopped state | same commit | `ResourceUsage::Reset` sets CPU and memory to zero; disk remains independently available. State comes from `Environment.State`; suspended flag is separate. |
+The original fixture baseline is recorded in compatibility/versions.json. It is a reproducible source reference, not an exact runtime-version lock.
 
-The source was inspected locally, not executed against disposable Wings in this session. `git ls-remote --tags` against both official GitHub repositories on 2026-10-19 showed `v1.0.0-rc.1` as the latest published tag for each. This preview targets only the commits above. The official documentation pages listed in `AGENTS.md` were not independently rechecked.
+## Contracts to recheck
+
+- The stock authenticated GET /api/servers response contains sensitive configuration alongside utilization. Export only allowlisted fields.
+- Wings CPU absolute values use 100 for one logical core. Memory usage excludes inactive cache where upstream provides it.
+- Game-data disk totals can be cached independently; the response does not guarantee a fresh directory scan on every collection.
+- Panel allocation units and unlimited values need explicit normalization.
+- Owner eager loading requires owner_id in the selected server columns.
+- Native scheduling, shared cache locks and plugin activation govern collection.
+- The [append-only addon event](ADDONS.md) must preserve the base exposition.
+
+Source inspection, deterministic normalization and real TLS/native collection are distinct validation layers. See [testing](TESTING.md).

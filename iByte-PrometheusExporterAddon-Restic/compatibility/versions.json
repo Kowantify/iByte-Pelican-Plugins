@@ -1,17 +1,26 @@
 {
-    "plugin":  "2.0.0",
-    "panel":  {
-                  "version":  "1.0.0-rc.2",
-                  "commit":  "f64a167eea349bfbb89cda8732eacf682a82a4b3",
-                  "tested_runtime":  false
-              },
-    "wings":  {
-                  "version":  "1.0.0-rc.1",
-                  "commit":  "7b489da7b8196d0b4baef3e2db062c06d743e2f9",
-                  "tested_runtime":  true
-              },
-    "laravel":  "13.38.0",
-    "production_ready":  false,
-    "zip":  "release/Panel Plugin/ibyte-prometheus-exporter-addon-restic-v2.0.0.zip",
-    "zip_sha256":  "B5CA08B9CEF2155A2B6627359BDDCE2028D5C1A4131DB1612F05507A46FE88FC"
+    "plugin": "2.0.1",
+    "panel": {
+        "version": "1.0.0-rc.2",
+        "commit": "f64a167eea349bfbb89cda8732eacf682a82a4b3",
+        "tested_runtime": false
+    },
+    "wings": {
+        "version": "1.0.0-rc.1",
+        "commit": "7b489da7b8196d0b4baef3e2db062c06d743e2f9",
+        "tested_runtime": true
+    },
+    "laravel": "13.38.0",
+    "production_ready": false,
+    "panel_constraint": "^1.0.0-rc.2",
+    "runtime_verification": {
+        "date": "2026-11-19",
+        "panel_version": "1.0.0-rc.4",
+        "php": "8.5.12",
+        "native_range_checks": 7,
+        "existing_merged_prometheus_scrape": "up",
+        "full_fixture_repeated": false,
+        "laravel": "13.43.0",
+        "node_and_addon_success_series": true
+    }
 }

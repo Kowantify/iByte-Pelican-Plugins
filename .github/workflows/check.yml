@@ -1,0 +1,45 @@
+name: Repository checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: '8.5'
+          extensions: zip, mbstring, intl, pdo_sqlite, curl
+          coverage: none
+      - name: Syntax, manifests and documentation links
+        run: php scripts/check-repository.php
+      - name: Bash syntax and isolated installer cases
+        run: |
+          git ls-files -z '*.sh' | xargs -0 -r -n 1 bash -n
+          bash iByte-Restic/scripts/test-latest-installer.sh
+      - name: Deterministic plugin checks
+        run: |
+          php iByte-Restic/scripts/test-node-contract.php
+          php iByte-PrometheusExporter/tests/normalizer.php
+          php iByte-EggChanger/tests/evaluator.php
+          cd iByte-MinecraftManager
+          php scripts/test.php
+          php scripts/package.php --candidate
+          php scripts/scan.php
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Public history secret scan
+        run: go run github.com/zricethezav/gitleaks/v8@v8.24.2 git . --config .gitleaks.toml --redact=100
+      - name: Public source secret scan
+        run: go run github.com/zricethezav/gitleaks/v8@v8.24.2 dir . --config .gitleaks.toml --redact=100

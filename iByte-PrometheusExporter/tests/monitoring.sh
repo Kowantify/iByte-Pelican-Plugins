@@ -4,7 +4,7 @@ set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 base=/opt/ibyte-prometheus
 mkdir -p "$base/monitoring"
-cp "$project/release/Monitoring Setup/"* "$base/monitoring/"
+cp "$project/monitoring/"* "$base/monitoring/"
 cd "$base/monitoring"
 cat > compose.override.yaml <<'EOF'
 services:

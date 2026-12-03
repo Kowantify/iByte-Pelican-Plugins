@@ -13,7 +13,7 @@
 // Idempotent: running twice keeps one set of panels.
 const fs = require('node:fs');
 const path = require('node:path');
-const file = path.join(__dirname, '../release/Monitoring Setup/dashboard.json');
+const file = path.join(__dirname, '../monitoring/dashboard.json');
 const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 
 const dashboard = {

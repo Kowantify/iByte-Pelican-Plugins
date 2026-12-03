@@ -4,6 +4,13 @@
 /*
 !/.gitignore
 !/README.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/.gitattributes
+!/.gitleaks.toml
+!/.github/
+!/docs/
+!/scripts/
 !/iByte-PrometheusExporter/
 !/iByte-PrometheusExporterAddon-Restic/
 !/iByte-Restic/
@@ -61,6 +68,9 @@ Thumbs.db
 **/*.zip
 **/*.7z
 **/*.tar.gz
+**/docs/evidence/
+**/docs/archive/
+**/dist/
 
 # Local ops/session probe scripts (never published)
 iByte-EggChanger/tests/deploy-*.sh

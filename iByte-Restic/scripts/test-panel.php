@@ -124,7 +124,7 @@ check(count($fields) === 4 && $fields[1]->getName() === 'configuration.profile',
 // are faked explicitly; this is not a browser import/install test.
 config(['app.version' => '1.0.0-rc.2']);
 Process::fake();
-$upload = new UploadedFile($root.'/release/Panel Plugin/'.$panelZipName, 'renamed-plugin.zip', 'application/zip', null, true);
+$upload = new UploadedFile(dirname($root).'/dist/'.$panelZipName, 'renamed-plugin.zip', 'application/zip', null, true);
 $plugins = app(PluginService::class);
 $imported = $plugins->downloadPluginFromFile($upload);
 check($imported === 'ibyte-restic', 'official plugin ZIP import accepts package root and derives correct ID');

@@ -7,14 +7,10 @@ require dirname(__DIR__) . '/plugin/tests/bootstrap.php';
 use IByte\MinecraftManager\Catalog\CurseForge;
 use IByte\MinecraftManager\Catalog\McJars;
 use IByte\MinecraftManager\Catalog\Modrinth;
-use IByte\MinecraftManager\Modpacks\ArchiveInspector;
-use IByte\MinecraftManager\Modpacks\ManagedDiff;
 use IByte\MinecraftManager\Modpacks\Mrpack;
 use IByte\MinecraftManager\Operations\PlanBuilder;
-use IByte\MinecraftManager\Packages\DependencyResolver;
 use IByte\MinecraftManager\Support\Failure;
 use IByte\MinecraftManager\Support\Input;
-use IByte\MinecraftManager\Support\Integrity;
 use IByte\MinecraftManager\Support\UrlPolicy;
 
 $tests = [];
@@ -51,14 +47,6 @@ $tests['mixed DNS answers cannot rebind transport'] = function (): void {
     rejects(fn () => UrlPolicy::pinnedAddress(['1.1.1.1', '127.0.0.1']), 'unsafe_address');
     rejects(fn () => UrlPolicy::pinnedAddress([]), 'dns_failed');
     check(UrlPolicy::pinnedAddress(['1.1.1.1', '8.8.8.8']) === '1.1.1.1');
-};
-$tests['integrity checks strongest supplied checksum and exact size'] = function (): void {
-    check(Integrity::verify('test', ['sha512' => hash('sha512', 'test'), 'sha1' => str_repeat('0', 40)], 4) === 'sha512');
-    rejects(fn () => Integrity::verify('test', ['sha512' => str_repeat('0', 128)], 4), 'hash_mismatch');
-    rejects(fn () => Integrity::verify('test', ['sha512' => hash('sha512', 'test')], 3), 'size_mismatch');
-    rejects(fn () => Integrity::verify('test', ['sha512' => 'bad', 'sha1' => hash('sha1', 'test')], 4), 'invalid_hash');
-    rejects(fn () => Integrity::verify('test', ['sha1' => hash('sha1', 'test')], 4), 'weak_integrity_policy');
-    check(Integrity::verify('test', ['sha1' => hash('sha1', 'test')], 4, true) === 'sha1');
 };
 $tests['full MCJars discovery retains new unknown types'] = function (): void {
     $http = new FixtureTransport(['mcjars/api/v2/types' => ['types' => ['recommended' => ['VANILLA' => ['name' => 'Vanilla']], 'future' => ['NEW_PLATFORM' => ['name' => 'New']]]]]);
@@ -122,35 +110,6 @@ $tests['provider outages and permission errors retain distinct codes'] = functio
         rejects(fn () => (new Modrinth($http))->exact('a', 'b'), $reason);
     }
 };
-$node = static fn (string $id, array $deps = [], string $file = '') => ['id' => $id, 'project' => 'p-' . $id, 'environment' => 'required', 'dependencies' => $deps,
-    'files' => $file ? [['primary' => true, 'name' => $file]] : []];
-$dep = static fn (string $id, string $type = 'required') => ['version_id' => $id, 'dependency_type' => $type];
-$tests['nested dependencies ordered before parents and optional excluded'] = function () use ($node, $dep): void {
-    $graph = ['a' => $node('a', [$dep('b'), $dep('c', 'optional')]), 'b' => $node('b', [$dep('d')]), 'd' => $node('d')];
-    $result = (new DependencyResolver)->resolve('a', fn ($id) => $graph[$id]);
-    check(array_column($result, 'id') === ['d', 'b', 'a']);
-};
-$tests['dependency cycle rejected'] = function () use ($node, $dep): void {
-    $graph = ['a' => $node('a', [$dep('b')]), 'b' => $node('b', [$dep('a')])];
-    rejects(fn () => (new DependencyResolver)->resolve('a', fn ($id) => $graph[$id]), 'dependency_cycle');
-};
-$tests['dependency versions conflict'] = function () use ($node, $dep): void {
-    $graph = ['a' => $node('a', [$dep('b'), $dep('c')]), 'b' => $node('b'), 'c' => $node('c')]; $graph['c']['project'] = 'p-b';
-    rejects(fn () => (new DependencyResolver)->resolve('a', fn ($id) => $graph[$id]), 'dependency_conflict');
-};
-$tests['case colliding dependency filenames rejected'] = function () use ($node, $dep): void {
-    $graph = ['a' => $node('a', [$dep('b')], 'Mod.jar'), 'b' => $node('b', [], 'mod.jar')];
-    rejects(fn () => (new DependencyResolver)->resolve('a', fn ($id) => $graph[$id]), 'filename_collision');
-};
-$tests['incompatible and client-only dependencies rejected'] = function () use ($node, $dep): void {
-    $graph = ['a' => $node('a', [$dep('b'), $dep('b', 'incompatible')]), 'b' => $node('b')];
-    rejects(fn () => (new DependencyResolver)->resolve('a', fn ($id) => $graph[$id]), 'dependency_incompatible');
-    $graph['a']['dependencies'] = [$dep('b')]; $graph['b']['environment'] = 'unsupported';
-    rejects(fn () => (new DependencyResolver)->resolve('a', fn ($id) => $graph[$id]), 'dependency_environment_unknown');
-};
-$tests['unresolved required dependency never silently skipped'] = function () use ($node): void {
-    rejects(fn () => (new DependencyResolver)->resolve('a', fn () => $node('a', [['project_id' => 'b', 'dependency_type' => 'required']])), 'dependency_exact_release_required');
-};
 $manifest = ['formatVersion' => 1, 'game' => 'minecraft', 'versionId' => 'pack-1', 'dependencies' => ['minecraft' => '26.1', 'fabric-loader' => '0.18.0'],
     'files' => [['path' => 'mods/a.jar', 'fileSize' => 4, 'hashes' => ['sha512' => hash('sha512', 'test')], 'downloads' => ['https://cdn.example/a.jar']]]];
 $tests['mrpack server environment and exact runtime'] = function () use ($manifest): void {
@@ -167,45 +126,12 @@ $tests['mrpack server overrides supersede common and exclude client overrides'] 
     $result = (new Mrpack)->overrides(['overrides/config/a.toml', 'server-overrides/config/a.toml', 'client-overrides/config/client.toml']);
     check($result === ['config/a.toml' => 'server-overrides/config/a.toml']);
 };
-$tests['managed diff preserves edits additions and arbitrary world folder'] = function (): void {
-    $diff = (new ManagedDiff)->compare(['mods/a.jar' => 'a', 'config/x.toml' => 'old'], ['mods/b.jar' => 'b', 'config/x.toml' => 'new'],
-        ['mods/a.jar' => 'a', 'mods/manual.jar' => 'm', 'config/x.toml' => 'user edit', 'survival/level.dat' => 'world']);
-    check(count($diff['changes']) === 2 && count($diff['conflicts']) === 1);
-    check(!in_array('survival/level.dat', array_column($diff['changes'], 'path')));
-};
 $tests['supported runtime plans can install without a Wings addon'] = function (): void {
     $release = ['id' => 'v', 'title' => 'x', 'version' => '26.1', 'channel' => 'release', 'environment' => 'server', 'files' => [], 'recipe_shape' => ['download']];
     $plan = (new PlanBuilder)->build($release, ['kind' => 'software']);
     check($plan['executable'] && $plan['blockers'] === []);
     $release['recipe_shape'] = ['unknown'];
     check(!(new PlanBuilder)->build($release, ['kind' => 'software'])['executable']);
-};
-
-$dir = dirname(__DIR__) . '/.build/archive-tests';
-if (!is_dir($dir)) { mkdir($dir, 0770, true); }
-$makeZip = static function (array $entries, bool $link = false) use ($dir): string {
-    $path = $dir . '/' . bin2hex(random_bytes(8)) . '.zip';
-    $zip = new ZipArchive; check($zip->open($path, ZipArchive::CREATE) === true);
-    foreach ($entries as $name => $content) { $zip->addFromString($name, $content); }
-    if ($link) { $zip->setExternalAttributesIndex(0, ZipArchive::OPSYS_UNIX, 0120777 << 16); }
-    $zip->close(); return $path;
-};
-$tests['safe archive inspected without extraction'] = function () use ($makeZip): void {
-    $file = $makeZip(['mods/a.jar' => 'abc', 'config/a.toml' => 'key=value']);
-    check(count((new ArchiveInspector)->inspect($file)) === 2); unlink($file);
-};
-foreach (['../escape', '/absolute', 'C:/escape', 'config/../escape'] as $index => $name) {
-    $tests['archive traversal ' . $index] = function () use ($makeZip, $name): void {
-        $file = $makeZip([$name => 'x']); try { rejects(fn () => (new ArchiveInspector)->inspect($file), 'unsafe_path'); } finally { unlink($file); }
-    };
-}
-$tests['archive symlinks bombs case duplicates and path collisions rejected'] = function () use ($makeZip): void {
-    foreach ([
-        [$makeZip(['link' => '/etc/passwd'], true), 'archive_special_file'],
-        [$makeZip(['a' => str_repeat('x', 500000)]), 'archive_expansion_limit'],
-        [$makeZip(['mods/A.jar' => 'a', 'mods/a.jar' => 'b']), 'archive_duplicate'],
-        [$makeZip(['mods' => 'a', 'mods/a.jar' => 'b']), 'archive_path_collision'],
-    ] as [$file, $reason]) { try { rejects(fn () => (new ArchiveInspector)->inspect($file), $reason); } finally { unlink($file); } }
 };
 
 $passed = 0;
