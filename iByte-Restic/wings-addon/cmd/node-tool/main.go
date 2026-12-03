@@ -12,6 +12,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -53,7 +54,7 @@ func runArgs(args []string) error {
 	flags := flag.NewFlagSet("ibyte-node-tool", flag.ContinueOnError)
 	path := flags.String("config", "/etc/pelican/config.yml", "existing Wings config")
 	addon := flags.String("addon", "/etc/pelican/ibyte-restic.json", "addon profile")
-	mode := flags.String("mode", "preflight", "preflight, data-root, configure, init-repo or health")
+	mode := flags.String("mode", "preflight", "preflight, upgrade-check, data-root, configure, init-repo or health")
 	hostID := flags.Int("host", 0, "backup host ID for explicit fresh repo initialization")
 	serverID := flags.String("server", "", "server UUID for fresh repo initialization")
 	profile := flags.String("profile", "", "approved profile")
@@ -143,6 +144,9 @@ func runArgs(args []string) error {
 		fmt.Println("configuration and private credential files valid")
 		return nil
 	}
+	if *mode == "upgrade-check" {
+		return checkUpgradeState(settings.State)
+	}
 	if *mode != "health" {
 		return errors.New("invalid mode")
 	}
@@ -199,7 +203,7 @@ func runArgs(args []string) error {
 	if err = get("/api/system", &system); err != nil {
 		return err
 	}
-	if !strings.Contains(system.Version, "ibyte.3.0.0-preview.2") {
+	if !strings.Contains(system.Version, "ibyte."+engine.Version) {
 		return errors.New("addon version handshake mismatch")
 	}
 	var servers []struct {
@@ -225,5 +229,41 @@ func runArgs(args []string) error {
 		return errors.New("addon not ready")
 	}
 	fmt.Println("daemon and authenticated addon healthy")
+	return nil
+}
+
+// Read durable state only; do not open another engine or interrupt node work.
+func checkUpgradeState(state string) error {
+	entries, err := os.ReadDir(state)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return errors.New("cannot inspect Restic operation state")
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasPrefix(name, "restore-") && strings.HasSuffix(name, ".json") {
+			return errors.New("a restore journal is unresolved; preserve it before upgrading")
+		}
+		if !strings.HasPrefix(name, "job-") || !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		file, err := os.Open(filepath.Join(state, name))
+		if err != nil {
+			return errors.New("cannot inspect saved Restic job")
+		}
+		var job struct {
+			Status string `json:"status"`
+		}
+		err = json.NewDecoder(io.LimitReader(file, 1<<20)).Decode(&job)
+		file.Close()
+		if err != nil {
+			return errors.New("saved Restic job state is invalid")
+		}
+		if job.Status == "running" {
+			return errors.New("a Restic operation is running; retry after it finishes")
+		}
+	}
 	return nil
 }

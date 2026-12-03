@@ -7,14 +7,15 @@ $root = dirname(__DIR__);
 $pins = json_decode(file_get_contents($root.'/compatibility/versions.json'), true, flags: JSON_THROW_ON_ERROR);
 $current = $pins['release'];
 $currentPanel = $pins['panel_release'] ?? $current;
+$currentAddon = $pins['wings']['addon_version'] ?? $current;
 $next = $argv[1] ?? '--check';
 $panelOnly = ($argv[2] ?? '') === '--panel-only';
 if ($next === '--check') {
     $plugin = json_decode(file_get_contents($root.'/panel-plugin/plugin.json'), true, flags: JSON_THROW_ON_ERROR);
-    if ($plugin['version'] !== $currentPanel || ! str_contains(file_get_contents($root.'/wings-addon/ibyte/restic/engine/engine.go'), 'const Version = "'.$current.'"')) {
+    if ($plugin['version'] !== $currentPanel || ! str_contains(file_get_contents($root.'/wings-addon/ibyte/restic/engine/engine.go'), 'const Version = "'.$currentAddon.'"')) {
         throw new RuntimeException('Release identities differ');
     }
-    echo 'Release identities agree: Panel '.$currentPanel.', Wings '.$current.PHP_EOL;
+    echo 'Release identities agree: Panel '.$currentPanel.', Wings addon '.$currentAddon.PHP_EOL;
     exit;
 }
 if ($panelOnly) {

@@ -1,0 +1,49 @@
+2026-11-19: Panel 2.0.3 and upstream Wings rc.3 compatibility
+
+Cause and change
+- Installed Panel rc.4 classified all three affected plugins as incompatible because
+  their manifests required exactly rc.2. Pelican supports caret version ranges.
+- Restic 2.0.3, exporter 2.0.1 and metrics addon 2.0.1 use ^1.0.0-rc.2.
+- NodeContract keeps authenticated node identity and protocol 1; release labels
+  may advance. Per-operation capability/profile/recovery/deletion checks remain.
+- Official Wings rc.3 commit b32b813ac79bcddfb873cd27d959148aebd457ed;
+  Go 1.27.4; isolated route registration and x/net v0.60.0 dependency patch.
+  Existing addon engine 3.0.0-preview.2 and private Restic 0.19.1 remain unchanged.
+
+Demonstrated local and isolated fixture verification
+- PHP 8.5.13 plugin syntax checks; focused node identity/protocol suite: 29 checks.
+- Exporter normalization/address-policy suite: 43 checks.
+- Real Restic engine on Windows: 33 top-level cases passed in 312.665 seconds;
+  three symlink cases skipped because Windows denied symlink privileges.
+  This does not demonstrate Linux filesystem ownership protections.
+- Both Linux amd64/arm64 Wings and helper binaries cross-built with -mod=readonly.
+- Linux patched-router auth/server-isolation suite passed. Five helper tests
+  passed, covering native response shape, empty nodes, wrong release, TLS and
+  redirects. These ran as nobody with temporary fixtures, fake credentials and
+  disposable repositories; no production Wings daemon/config was used.
+- Inner installer: 19 mocked cases passed, including preserved data, repeat
+  installation, failed-start rollback, verified prior-addon rollback and
+  rejection of a changed rollback copy. Bootstrap: 12 cases passed, including
+  both architecture selections, tamper refusal and a newer upstream release.
+- Packaging fixtures passed; public ZIPs/source/manifests and all six ELF
+  payload digests/architectures verified. Exact hashes are in versions.json.
+
+Operator-authorized deployment verification
+- Inspected and compared installed files before a 12-file atomic Panel patch.
+  Protected rollback copies retained; native activation metadata preserved.
+- Panel rc.4 / PHP 8.5.12 / Laravel 13.43.0: native interface/inheritance and
+  required services pass; 21 native range cases pass across the three plugins.
+- All plugins enabled; all three Restic bindings match; both linked nodes ready.
+- Cleared cached routes/views, reloaded PHP-FPM, gracefully refreshed the queue.
+  Existing Prometheus target is up; both node_collection_success series and
+  restic_addon_success equal 1. Post-update normal stats and a create operation
+  were observed as succeeded. No manual backup, restore or retry was submitted.
+
+Limits
+- No new production Wings binary was installed. ARM64 was built/inspected only.
+- Full disposable native Panel SQLite/Livewire suite and browser/full restore
+  acceptance were not rerun; no WSL fixture is installed on this workstation.
+- CLI readiness alone does not prove a queue-process binding. The worker was
+  gracefully refreshed and subsequent persisted operation success was checked.
+- Existing RELEASE_HARDENING.md limits remain; no new production restore or
+  security certification claim is made. No Panel core patch or migration added.

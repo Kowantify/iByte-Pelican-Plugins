@@ -16,6 +16,37 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+func TestUpgradeStateProtectsActiveWork(t *testing.T) {
+	for _, test := range []struct {
+		name, file, contents string
+		blocked              bool
+	}{
+		{"empty", "", "", false},
+		{"completed", "job-fixture.json", `{"status":"succeeded"}`, false},
+		{"running", "job-fixture.json", `{"status":"running"}`, true},
+		{"restore-journal", "restore-fixture.json", `{}`, true},
+		{"invalid-state", "job-fixture.json", `{broken`, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			state := t.TempDir()
+			if test.file != "" {
+				if err := os.WriteFile(filepath.Join(state, test.file), []byte(test.contents), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := checkUpgradeState(state); (err != nil) != test.blocked {
+				t.Fatalf("blocked=%v, error=%v", test.blocked, err)
+			}
+			if test.file != "" {
+				contents, err := os.ReadFile(filepath.Join(state, test.file))
+				if err != nil || string(contents) != test.contents {
+					t.Fatal("upgrade check changed saved state")
+				}
+			}
+		})
+	}
+}
+
 func helperFixture(t *testing.T, server *httptest.Server) (string, string) {
 	t.Helper()
 	binary := os.Getenv("RESTIC_TEST_BINARY")

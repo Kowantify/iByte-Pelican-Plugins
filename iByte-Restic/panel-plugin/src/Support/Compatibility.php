@@ -51,7 +51,7 @@ final class Compatibility
             // Identify paths/packages in protected logs, but never include
             // local file contents, dependency credentials or arbitrary errors.
             logger()->warning('Restic Panel compatibility mismatch', ['files' => $files, 'packages' => $packages]);
-            throw new HttpException(409, 'Restic is unavailable because Panel files or tested runtime dependencies differ. Ask a root administrator to open Restic Backups > Administrative > Panel diagnostics or run php artisan restic:diagnose. Existing backups and keys are preserved.', headers: ['Retry-After' => 0]);
+            throw new HttpException(409, 'Restic is unavailable because a required Panel service or method is missing. Ask a root administrator to open Restic Backups > Administrative > Panel diagnostics or run php artisan restic:diagnose. Existing backups and keys are preserved.', headers: ['Retry-After' => 0]);
         }
     }
 

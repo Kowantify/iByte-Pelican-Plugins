@@ -8,7 +8,7 @@ copy($out, $root.'/.build/release-artifacts/'.$panelZipName);
 copy($root.'/docs/INSTALL_PANEL.md', $root.'/release/Panel Plugin/README.md');
 $nodeFiles = [];
 foreach (['amd64', 'arm64'] as $arch) {
-    foreach (['ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-', 'ibyte-node-tool-v3.0.0-preview.2-linux-', 'restic-0.19.1-linux-'] as $prefix) {
+    foreach (['ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-', 'ibyte-node-tool-v3.0.0-preview.2-linux-', 'restic-0.19.1-linux-'] as $prefix) {
         $nodeFiles[] = $prefix.$arch;
     }
 }
@@ -74,7 +74,7 @@ $source->close();
 $distribution = new ZipArchive;
 $distribution->open($root.'/.build/release-artifacts/ibyte-restic-install-v'.$panelRelease.'.zip', ZipArchive::CREATE | ZipArchive::OVERWRITE);
 $wingsBundle = new ZipArchive;
-$wingsBundle->open($root.'/.build/release-artifacts/ibyte-restic-wings-v3.0.0-preview.2.zip', ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$wingsBundle->open($root.'/.build/release-artifacts/ibyte-restic-wings-v1.0.0-rc.3-v3.0.0-preview.2.zip', ZipArchive::CREATE | ZipArchive::OVERWRITE);
 $deliveryFiles = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/release', FilesystemIterator::SKIP_DOTS)) as $file) {
     if ($file->isFile()) {

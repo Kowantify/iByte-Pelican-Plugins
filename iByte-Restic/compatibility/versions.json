@@ -1,4 +1,19 @@
 {
+    "latest_source_installer": {
+        "entrypoint": "install-wings.sh",
+        "repository": "Kowantify/iByte-Pelican-Plugins",
+        "channel": "latest published non-prerelease Wings; resolved on every run",
+        "authentication": "anonymous HTTPS; interactive Git credentials disabled",
+        "source_identity": "immutable Wings and patch repository commits",
+        "compiler": "latest stable Go archive with official SHA-256 verification",
+        "supports_fresh_and_stopped_nodes": true,
+        "existing_profiles_and_repositories": "preserved",
+        "validation_date": "2026-12-02",
+        "validated_wings_tag": "v1.0.0-rc.4",
+        "validated_wings_commit": "507dbeed6988daf83e0725c18cc73ef240d07d8c",
+        "isolated_installer_cases": 7,
+        "native_linux_helper_and_route_tests": true
+    },
     "release": "3.0.0",
     "production_ready": true,
     "panel": {
@@ -6,10 +21,28 @@
         "tag": "v1.0.0-rc.2"
     },
     "wings": {
-        "stock_amd64_sha256": "19dda386e02041da1f1fbcc73f34e4bb01c1fbc2d499aac79a6be3a51ba7f0e8",
-        "stock_arm64_sha256": "ed7deafe0aef2acd3adae73103d2a01b57e8a7eaa56950194bdff11f87f37ff3",
-        "tag": "v1.0.0-rc.1",
-        "sha": "7b489da7b8196d0b4baef3e2db062c06d743e2f9"
+        "stock_amd64_sha256": "36d62d41d6112e9cc855e0f75fd6cd07c3e541363c5ddb74df48c297a1af8bf4",
+        "stock_arm64_sha256": "7ef63feaa5c869fa14fbc5cadcd3ad63cadfeda3e54a4c4a68450687e8babf8f",
+        "tag": "v1.0.0-rc.3",
+        "sha": "b32b813ac79bcddfb873cd27d959148aebd457ed",
+        "addon_version": "3.0.0-preview.2",
+        "runtime_deployed": false,
+        "update_bundle": "release/ibyte-restic-wings-v1.0.0-rc.3-v3.0.0-preview.2.zip",
+        "update_bundle_sha256": "64a2d4aca2af73bf35753ddad095990a5100dfdc758663a96bcae56d9a536de8",
+        "payload_sha256": {
+            "ibyte-node-tool-v3.0.0-preview.2-linux-amd64": "d7351c408416e7a7d0bc6bde3841f36efcf7db321fbaa200a9c7ad213e9a3b5f",
+            "ibyte-node-tool-v3.0.0-preview.2-linux-arm64": "af323d8f5debcf23afea184d9e06428dd64ea26ec95aba81845098960c1c07ca",
+            "ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64": "6c84d0d0fe343125247633bfe33e4ad37685c56e61ce447d64c36443fe90dc6c",
+            "ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-arm64": "a6f7884a9b9b6e4db777cb66db1b2545105c91b4d9bf3cc2521bb1e848260698",
+            "restic-0.19.1-linux-amd64": "213c76cd0690f8a7b6611c62333f4460d97ef66ebeb8bf49bc4dfc0a632d2ce4",
+            "restic-0.19.1-linux-arm64": "fe3271a5c5cf6f9302a3955dab28dc1e2b3913dcffa860dce55af56a70aed783"
+        },
+        "verification": {
+            "linux_amd64_route_and_helper_fixtures": true,
+            "amd64_arm64_cross_build": true,
+            "production_wings_update_performed": false,
+            "arm64_runtime_tested": false
+        }
     },
     "legacy": {
         "sha": "4ce6c042086f8e359ce5910422e02823b500ec12"
@@ -21,7 +54,7 @@
         "sha": "194c1a39b8158b55c92cb1638e75cff51bdd4236"
     },
     "requirements": {
-        "go": "1.27.2",
+        "go": "1.27.4",
         "php": "8.5.11",
         "os": "Linux; systemd; amd64 or arm64",
         "abi": "CGO_ENABLED=0; protocol 1; isolated source copy under upstream ibyte/restic",
@@ -1098,6 +1131,44 @@
         }
     },
     "panel_lock_baseline_sha256": "4b14037d1623dea9d6fe8f3226f86af3e9f04a91cf379cdf855a99231bcf14fd",
-    "panel_release": "2.0.2",
-    "panel_zip_sha256": "659B95640452C7D67853457A775873188FD5427022A08CFC52A572FCC7AC30B5"
+    "panel_release": "2.0.3",
+    "panel_zip_sha256": "042d23279289c986369db39e5f13c716b655333696f71de2ed39f1727a6419ee",
+    "panel_constraint": "^1.0.0-rc.2",
+    "node_compatibility": {
+        "protocol": 1,
+        "release_labels": "diagnostic only",
+        "identity_profile_and_operation_capabilities": "required"
+    },
+    "runtime_verification": {
+        "date": "2026-11-19",
+        "panel_version": "1.0.0-rc.4",
+        "php": "8.5.12",
+        "native_range_checks": 7,
+        "required_panel_bindings": true,
+        "existing_linked_nodes_ready": 2,
+        "new_backup_or_restore_test": false,
+        "laravel": "13.43.0",
+        "post_deployment_normal_create_observed_succeeded": true
+    },
+    "admin_ui_verification": {
+        "date": "2026-11-20",
+        "cause": "Filament web component registry generated while plugins were incompatible",
+        "component_cache_rebuilt": true,
+        "web_component_cache_enabled_during_checks": true,
+        "running_in_console": false,
+        "root_admin_http_kernel_renders": {
+            "restic_index": 200,
+            "restic_stats": 200,
+            "restic_administrative": 200,
+            "prometheus_settings": 200,
+            "restic_backup_host_view": 200,
+            "restic_backup_host_edit": 200
+        },
+        "both_navigation_links_present": true,
+        "actual_https_anonymous_requests": {
+            "restic": 302,
+            "prometheus": 302
+        },
+        "interactive_browser_test": false
+    }
 }

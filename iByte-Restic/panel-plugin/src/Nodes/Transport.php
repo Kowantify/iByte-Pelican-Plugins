@@ -22,8 +22,7 @@ class Transport
         return (new DaemonBackupRepository)->setNode($node)->getHttpClient()
             ->withOptions(['verify' => true])->connectTimeout(5)->timeout(30)->withoutRedirecting()
             ->afterResponse(function (Response $response) use ($node) {
-                $expected = 'Pelican Wings/v1.0.0-rc.1+ibyte.3.0.0-preview.2 (id:'.$node->daemon_token_id.')';
-                if (! hash_equals($expected, $response->header('User-Agent') ?? '')) {
+                if (! NodeContract::matchesIdentity($response->header('User-Agent') ?? '', $node->daemon_token_id)) {
                     throw new RuntimeException('Restic node identity/version handshake failed.');
                 }
             });
@@ -52,7 +51,7 @@ class Transport
         }
         if ($readiness) {
             $ready = $this->client($node)->get('/api/servers/'.$backup->server->uuid.'/restic/readiness')->throw()->json();
-            if (($ready['version'] ?? '') !== '3.0.0-preview.2' || ($ready['protocol'] ?? 0) !== 1 || ($ready['ready'] ?? false) !== true || ($ready['profiles'][$host->configuration['profile']] ?? '') !== $host->configuration['backend']) {
+            if (! NodeContract::ready($ready) || ($ready['profiles'][$host->configuration['profile']] ?? '') !== $host->configuration['backend']) {
                 throw new RuntimeException('Restic node is not ready or has an incompatible addon version.');
             }
         }

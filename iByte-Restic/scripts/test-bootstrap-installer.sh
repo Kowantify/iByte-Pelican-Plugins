@@ -7,7 +7,7 @@ trap 'rm -rf -- "$fixture"' EXIT
 export IBYTE_BOOTSTRAP_FIXTURE=$fixture
 case $(uname -m) in x86_64) arch=amd64;; aarch64) arch=arm64;; *) exit 1;; esac
 for platform in amd64 arm64; do
- touch "$fixture/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-$platform" "$fixture/ibyte-node-tool-v3.0.0-preview.2-linux-$platform" "$fixture/restic-0.19.1-linux-$platform"
+ touch "$fixture/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-$platform" "$fixture/ibyte-node-tool-v3.0.0-preview.2-linux-$platform" "$fixture/restic-0.19.1-linux-$platform"
 done
 (cd "$fixture"; sha256sum ibyte-*-linux-* restic-*-linux-*) > "$fixture/NODE-SHA256SUMS"
 cat > "$fixture/install-wings-restic.sh" <<'SH'
@@ -42,7 +42,7 @@ while (($#)); do
  esac
 done
 if [[ $url == https://github.com/pelican/wings/releases/latest ]]; then
- printf '%s' "https://github.com/pelican/wings/releases/tag/${IBYTE_FIXTURE_LATEST:-v1.0.0-rc.1}"
+ printf '%s' "https://github.com/pelican/wings/releases/tag/${IBYTE_FIXTURE_LATEST:-v1.0.0-rc.3}"
 else
  [[ $url == https://github.com/fixture/addon/releases/download/v3.0.0-preview.2/* ]] || exit 1
  cp "$IBYTE_BOOTSTRAP_FIXTURE/remote/${url##*/}" "$output"
@@ -53,10 +53,10 @@ PATH="$fixture/bin:$PATH" bash "$fixture/install.sh" --repository fixture/addon 
 test "$(cat "$fixture/result")" = ran
 rm "$fixture/result"
 echo 'PASS: GitHub bootstrap downloads tested pair and runs only verified installer'
-if IBYTE_FIXTURE_LATEST=v9.0.0 PATH="$fixture/bin:$PATH" bash "$fixture/install.sh" --repository fixture/addon > "$fixture/error" 2>&1; then exit 1; fi
-test ! -f "$fixture/result"
-grep -q 'has not been tested' "$fixture/error"
-echo 'PASS: newer untested official Wings is refused before installation'
+IBYTE_FIXTURE_LATEST=v9.0.0 PATH="$fixture/bin:$PATH" bash "$fixture/install.sh" --repository fixture/addon --node-id 23 --profile 'literal $(not-executed)'
+test "$(cat "$fixture/result")" = ran
+rm "$fixture/result"
+echo 'PASS: a newer upstream release does not invalidate the selected verified bundle'
 IBYTE_FIXTURE_LATEST=v9.0.0 PATH="$fixture/bin:$PATH" bash "$fixture/install.sh" --repository fixture/addon --node-id 23 --profile 'literal $(not-executed)' --rollback
 test "$(cat "$fixture/result")" = ran
 rm "$fixture/result"
@@ -106,9 +106,10 @@ mv "$fixture/copied folder/payload" "$fixture/copied folder/payload-saved"
 if PATH="$fixture/bin:$PATH" bash "$fixture/copied folder/install.sh" --verify-only > "$fixture/error" 2>&1; then exit 1; fi
 grep -q 'Copy the entire Wings Installer folder' "$fixture/error"
 echo 'PASS: missing copied payload gives an actionable error and never silently downloads'
-test $(wc -c < "$ROOT/release/Wings Installer/install.sh") -lt 6000
-bash "$ROOT/release/Wings Installer/install.sh" --artifacts "$ROOT/.build/release-artifacts" --verify-only
-if [[ -d $ROOT/release/'Wings Installer'/payload ]]; then
- (cd /; PATH="$fixture/bin:$PATH" bash "$ROOT/release/Wings Installer/install.sh" --verify-only)
+DELIVERY="$ROOT/release/Wings Installer v1.0.0-rc.3"
+test $(wc -c < "$DELIVERY/install.sh") -lt 6000
+bash "$DELIVERY/install.sh" --artifacts "$ROOT/.build/release-artifacts" --verify-only
+if [[ -d $DELIVERY/payload ]]; then
+ (cd /; PATH="$fixture/bin:$PATH" bash "$DELIVERY/install.sh" --verify-only)
 fi
 echo 'PASS: public installer is small readable text and verifies actual staged release'

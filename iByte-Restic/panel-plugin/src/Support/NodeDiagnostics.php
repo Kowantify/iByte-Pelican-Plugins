@@ -5,6 +5,7 @@ namespace IByte\Restic\Support;
 use App\Models\BackupHost;
 use App\Models\Node;
 use App\Models\Server;
+use IByte\Restic\Nodes\NodeContract;
 use IByte\Restic\Nodes\Transport;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -27,13 +28,14 @@ final class NodeDiagnostics
         $transport = app(Transport::class);
         try {
             $state = $transport->client($node)->timeout(10)->get('/api/restic/readiness')->throw()->json();
-            $checks = ['version_matches' => ($state['version'] ?? null) === '3.0.0-preview.2', 'protocol_matches' => ($state['protocol'] ?? null) === 1,
+            $report['addon_version'] = is_string($state['version'] ?? null) ? $state['version'] : null;
+            $checks = ['protocol_matches' => NodeContract::ready($state),
                 'addon_ready' => ($state['ready'] ?? null) === true, 'recovery_supported' => ($state['recovery_vault'] ?? null) === true,
                 'profile_matches' => ($state['profiles'][$host->configuration['profile'] ?? ''] ?? null) === ($host->configuration['backend'] ?? null) && isset($host->configuration['backend'])];
             $report['checks'] = $checks;
             $report['ready'] = ! in_array(false, $checks, true);
             if (! $report['ready']) {
-                $report['problem'] = 'One or more readiness checks failed. Verify Wings addon preview.2 and the approved host credential profile on this node.';
+                $report['problem'] = 'One or more readiness checks failed. Verify Restic protocol 1, recovery support and the approved host credential profile on this node.';
             }
             if ($operation !== null && $operation !== '') {
                 $report['operation'] = self::savedResult($transport, $node, $hostId, $operation);

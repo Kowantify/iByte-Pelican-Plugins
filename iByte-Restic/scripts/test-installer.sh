@@ -70,7 +70,7 @@ case "$*" in
  *) exit 1;;
 esac
 EOF
-printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-amd64"
+printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64"
 printf 'private-restic\n' > "$FIXTURE/artifacts/restic-0.19.1-linux-amd64"
 chmod +x "$FIXTURE/mock/"* "$FIXTURE/artifacts/ibyte-node-tool-v3.0.0-preview.2-linux-amd64"
 export PATH="$FIXTURE/mock:$PATH"
@@ -111,13 +111,13 @@ expect_failure 'previous Wings restored'
 unset FAIL_HEALTH
 [[ $(cat "$TEST_BIN") == stock-pelican ]]
 echo 'PASS: failed addon health automatically restores previous binary'
-printf 'tampered' >> "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-amd64"
+printf 'tampered' >> "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64"
 expect_failure 'Artifact verification failed'
 [[ $(cat "$TEST_BIN") == stock-pelican ]]
 assert_preserved
 echo 'PASS: tampered release binary refused before daemon replacement'
 # Normal operator path: generated script, adjacent bundle, no digest flags.
-printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-amd64"
+printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64"
 for file in "$FIXTURE/artifacts/"ibyte-*-amd64 "$FIXTURE/artifacts/"restic-*-amd64; do cp "$file" "${file%-amd64}-arm64"; done
 (cd "$FIXTURE/artifacts"; "$REAL_SHA" ibyte-* restic-*) > "$FIXTURE/artifacts/NODE-SHA256SUMS"
 NODE_PIN=$("$REAL_SHA" "$FIXTURE/artifacts/NODE-SHA256SUMS" | awk '{print $1}')
@@ -138,18 +138,18 @@ echo 'PASS: automatic verification preserves repeat-safe installation'
 auto_run --rollback
 [[ $(cat "$TEST_BIN") == stock-pelican ]]
 echo 'PASS: bundled rollback needs no manifest or hash arguments'
-printf 'tampered' >> "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-amd64"
+printf 'tampered' >> "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64"
 expect_auto_failure 'Artifact verification failed'
 [[ $(cat "$TEST_BIN") == stock-pelican ]]
-printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-amd64"
+printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64"
 echo 'PASS: modified binaries rejected without operator-supplied digests'
 cp "$FIXTURE/artifacts/NODE-SHA256SUMS" "$FIXTURE/node-manifest.original"
-printf 'tampered' >> "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-amd64"
+printf 'tampered' >> "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64"
 (cd "$FIXTURE/artifacts"; "$REAL_SHA" ibyte-* restic-*) > "$FIXTURE/artifacts/NODE-SHA256SUMS"
 expect_auto_failure 'Node release files are missing or modified'
 [[ $(cat "$TEST_BIN") == stock-pelican ]]
 cp "$FIXTURE/node-manifest.original" "$FIXTURE/artifacts/NODE-SHA256SUMS"
-printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-amd64"
+printf 'addon-binary\n' > "$FIXTURE/artifacts/ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-amd64"
 echo 'PASS: changing both binary and manifest cannot bypass the embedded release pin'
 mkdir -p "$FIXTURE/standalone"
 make_auto_installer "$FIXTURE/standalone/install-wings-restic.sh" 'https://github.com/fixture/ibyte/releases/download/v3.0.0-preview.2'
@@ -199,9 +199,24 @@ before=$(wc -l < "$FIXTURE/restarts")
 bundle_run
 [[ $(wc -l < "$FIXTURE/restarts") == "$before" ]]
 echo 'PASS: copied public Wings folder repeat install is safe'
+# A managed older addon must be recoverable without reverting to stock Wings.
+printf 'old-addon-binary\n' > "$TEST_BIN"
+"$REAL_SHA" "$TEST_BIN" | awk '{print $1}' > "$FIXTURE/auto-state/installed.sha256"
+bundle_run
+[[ $(cat "$FIXTURE/auto-state/previous") == old-addon-binary ]]
+bundle_run --rollback-previous
+[[ $(cat "$TEST_BIN") == old-addon-binary && $("$REAL_SHA" "$TEST_BIN" | awk '{print $1}') == "$(cat "$FIXTURE/auto-state/installed.sha256")" ]]
+assert_preserved
+echo 'PASS: previous managed addon rollback preserves Restic and installer identity'
+bundle_run
+printf 'tampered' >> "$FIXTURE/auto-state/previous"
+if bundle_run --rollback-previous > "$FIXTURE/last-output" 2>&1; then exit 1; fi
+grep -q 'Rollback copy digest mismatch' "$FIXTURE/last-output"
+[[ $(cat "$TEST_BIN") == addon-binary ]]
+echo 'PASS: changed previous-addon rollback copy is refused'
 bundle_run --rollback
 [[ $(cat "$TEST_BIN") == stock-pelican ]]
 assert_preserved
 echo 'PASS: copied public Wings folder rolls back and preserves data/config'
 
-echo 'Installer fixture suite passed: 17 cases (mock systemd/identity/helper/downloads; no Linux runtime claim)'
+echo 'Installer fixture suite passed: 19 cases (mock systemd/identity/helper/downloads; no Linux runtime claim)'

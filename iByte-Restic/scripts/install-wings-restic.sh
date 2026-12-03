@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 umask 077
 VERSION=3.0.0-preview.2
-UPSTREAM=v1.0.0-rc.1
+UPSTREAM=v1.0.0-rc.3
 SERVICE=wings
 CONFIG=/etc/pelican/config.yml
 ADDON_CONFIG=/etc/pelican/ibyte-restic.json
@@ -22,7 +22,7 @@ BIN=
 RELEASE_URL=
 NODE_ID=
 REPO_ROOT=/var/lib/ibyte-restic/repositories
-usage(){ echo "Usage: $0 --allow-preview --node-id NUMBER [--artifacts DIR] [--profile FILE] [--config FILE] [--binary FILE] [--service UNIT] [--rollback|--uninstall]"; }
+usage(){ echo "Usage: $0 --allow-preview --node-id NUMBER [--artifacts DIR] [--profile FILE] [--config FILE] [--binary FILE] [--service UNIT] [--rollback-previous|--rollback|--uninstall]"; }
 die(){ echo "ERROR: $*" >&2; exit 1; }
 while (($#)); do
  case "$1" in
@@ -39,6 +39,7 @@ while (($#)); do
  --binary) BIN=${2:?}; shift 2;;
  --service) SERVICE=${2:?}; shift 2;;
  --state) STATE=${2:?}; shift 2;;
+ --rollback-previous) ACTION=previous; shift;;
  --rollback|--uninstall) ACTION=rollback; shift;;
  --help) usage; exit 0;;
  *) usage; die "Unknown argument $1";;
@@ -77,17 +78,23 @@ fi
 sha(){ sha256sum "$1" | awk '{print $1}'; }
 atomic_install(){ local staged; staged=$(mktemp "$(dirname "$2")/.ibyte-install.XXXXXX"); install -m "$3" "$1" "$staged"; mv -f -- "$staged" "$2"; }
 restart(){ systemctl restart "$SERVICE" && systemctl is-active --quiet "$SERVICE"; }
-if [[ $ACTION == rollback ]]; then
- [[ -f $STATE/original && -f $STATE/original.sha256 && -f $STATE/installed.sha256 ]] || die "No verified rollback state."
- [[ $(sha "$STATE/original") == "$(cat "$STATE/original.sha256")" ]] || die "Rollback copy digest mismatch."
+if [[ $ACTION == rollback || $ACTION == previous ]]; then
+ BACKUP=original
+ [[ $ACTION != previous ]] || BACKUP=previous
+ [[ -f $STATE/$BACKUP && -f $STATE/$BACKUP.sha256 && -f $STATE/installed.sha256 ]] || die "No verified rollback state."
+ [[ $(sha "$STATE/$BACKUP") == "$(cat "$STATE/$BACKUP.sha256")" ]] || die "Rollback copy digest mismatch."
  [[ $(sha "$BIN") == "$(cat "$STATE/installed.sha256")" ]] || die "Current binary was changed externally; refusing overwrite."
- atomic_install "$STATE/original" "$BIN" 0755
- restart || die "Original binary restored, but service restart failed. Inspect systemd logs."
- rm -f -- "$STATE/installed.sha256"
- echo "Original Wings restored. Profiles, snapshots, data and state retained."
+ atomic_install "$STATE/$BACKUP" "$BIN" 0755
+ restart || die "Rollback binary restored, but service restart failed. Inspect systemd logs."
+ if [[ $ACTION == previous ]]; then sha "$BIN" > "$STATE/installed.sha256"; else rm -f -- "$STATE/installed.sha256"; fi
+ echo "Wings $BACKUP binary restored. Profiles, snapshots, data and state retained."
  exit 0
 fi
-case $(uname -m) in x86_64) ARCH=amd64; STOCK=19dda386e02041da1f1fbcc73f34e4bb01c1fbc2d499aac79a6be3a51ba7f0e8;; aarch64) ARCH=arm64; STOCK=ed7deafe0aef2acd3adae73103d2a01b57e8a7eaa56950194bdff11f87f37ff3;; *) die "Unsupported architecture.";; esac
+case $(uname -m) in
+ x86_64) ARCH=amd64; STOCK=36d62d41d6112e9cc855e0f75fd6cd07c3e541363c5ddb74df48c297a1af8bf4; STOCK_RC1=19dda386e02041da1f1fbcc73f34e4bb01c1fbc2d499aac79a6be3a51ba7f0e8; STOCK_RC2=985189bc692d18f5f6761716b0bdb96cd331927eb01e2401ce05b7cb579ccd12;;
+ aarch64) ARCH=arm64; STOCK=7ef63feaa5c869fa14fbc5cadcd3ad63cadfeda3e54a4c4a68450687e8babf8f; STOCK_RC1=ed7deafe0aef2acd3adae73103d2a01b57e8a7eaa56950194bdff11f87f37ff3; STOCK_RC2=1775c4ced3147507897d269e4bde0c8f674d55dfc8922ae73db13b3615b1ea44;;
+ *) die "Unsupported architecture.";;
+esac
 [[ $MANIFEST_SHA =~ ^[a-f0-9]{64}$ ]] || die "This is an unpackaged installer template. Use install-wings-restic.sh from the generated node bundle or a published release."
 TEMP_DIR=$(mktemp -d "$STATE/download.XXXXXX")
 [[ $TEMP_DIR == "$STATE"/download.* ]] || die 'Temporary path escaped installer state.'
@@ -111,7 +118,7 @@ verify(){ local expected; expected=$(awk -v name="$1" '$2 == name || $2 == "*" n
 verify "$NAME"; verify "$HELPER"; verify "$RESTIC"
 CURRENT=$(sha "$BIN")
 TARGET=$(sha "$SOURCE/$NAME")
-if [[ $CURRENT != "$STOCK" && (! -f $STATE/installed.sha256 || $CURRENT != "$(cat "$STATE/installed.sha256")") ]]; then die "Unknown/custom Wings binary; preserving it."; fi
+if [[ $CURRENT != "$STOCK" && $CURRENT != "$STOCK_RC1" && $CURRENT != "$STOCK_RC2" && (! -f $STATE/installed.sha256 || $CURRENT != "$(cat "$STATE/installed.sha256")") ]]; then die "Unknown/custom Wings binary; preserving it."; fi
 # Stage helper before execution only after the trusted manifest was verified.
 install -m 0700 "$SOURCE/$HELPER" "$TEMP_DIR/node-tool"
 if [[ -n $PROFILE ]]; then
@@ -147,6 +154,7 @@ if [[ ! -f $STATE/original ]]; then
  systemctl cat "$SERVICE" > "$STATE/wings-unit.backup"
 fi
 install -m 0700 "$BIN" "$STATE/previous"
+sha "$BIN" > "$STATE/previous.sha256"
 ROLLBACK=1
 rollback_on_error(){ local code=$?; trap - ERR; if [[ ${ROLLBACK:-0} == 1 ]]; then atomic_install "$STATE/previous" "$BIN" 0755; restart || true; echo 'Deployment failed; previous Wings restored. Inspect service status.' >&2; fi; exit "$code"; }
 trap rollback_on_error ERR

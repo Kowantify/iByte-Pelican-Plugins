@@ -1,14 +1,24 @@
 # Upgrade
 
-Current Panel preview.5 is a Panel-only compatibility hotfix. Existing Wings preview.2 nodes need no reinstall. Import the preview.5 plugin over the existing ID, wait for installation success, restart the queue and run restic:diagnose. Steps involving node installation below apply to initial setup or older node versions.
+Panel package 2.0.3 uses Pelican's native `^1.0.0-rc.2` range and runtime service checks. Compatible Panel 1.x updates no longer disable the plugin merely because their release number changed. Wings identity, Restic protocol 1 and operation capabilities are checked independently of release labels. Exact build/installer artifact hashes remain verified.
 
-1. Confirm exact compatibility in compatibility/versions.json and review RELEASE_CHECKLIST.md. This preview is for disposable staging only.
-2. Keep protected Panel database/APP_KEY and node config/password/repository backups. Never uninstall the plugin or delete backups to update.
-3. Install the matching Wings build on one node using INSTALL_WINGS.md; wait for its verified readiness. Preserve rollback state. Do not upgrade with active/unknown operations.
-4. Import the matching plugin ZIP over the existing ID through Admin > Plugins. Wait for native install success; restart the actual Panel queue service so long-lived workers load the new code. Existing Jobs namespaces are preserved.
-5. Open Restic Backups. Existing repositories synchronize automatically through the native scheduler; keys captured earlier remain local. If an earlier failed installation left missing tables, use the additive installation repair, not destructive migration commands.
-6. Run the disposable native create/schedule/download/delete/retention tests in TESTING.md. Restore remains fixture-only, disabled by default. Preserve the earlier plugin ZIP/database snapshot until acceptance passes.
+For this Panel-only fix, existing working Restic nodes require no reinstall. To receive the current upstream Wings fixes too, follow [INSTALL_WINGS.md](INSTALL_WINGS.md) for the separate rc.3 bundle, one node at a time.
 
-Published tags/assets must be immutable. This working preview revision is unpublished; use a new version for subsequent public changes. No automatic upgrade to untested newer Pelican/Restic versions.
+1. Keep protected Panel database/APP_KEY and node config/key/installer-state backups. Preserve the existing plugin ID and repositories.
+2. Import `ibyte-restic-v2.0.3.zip` over the installed plugin through Admin > Plugins. Use Install if offered and enable the plugin. Import exporter 2.0.1 and its Restic addon 2.0.1 over their existing IDs too. Finish all imports and activation before rebuilding the UI registry. The shared scrape key, settings and saved measurements are preserved; this release introduces no new migration.
+3. From the Panel directory, as its service user, rebuild Filament's component registry, clear compiled routes/views and gracefully refresh long-lived workers. For the usual installation:
 
-Earlier preview.2 changed server-repository credentials. Update Wings first, then Panel. Initial creation/scheduled synchronization automatically upgrades active v3 shared-password repositories in two phases; do not discard node private state or old profile files. Wait for escrow/activation and verify a recovery kit before deliberate deletion/transfer. Key history is additive and uninstall-protected; an already deleted/offline repository remains on its captured password.
+   ```bash
+   sudo -u www-data php artisan filament:clear-cached-components
+   sudo -u www-data php artisan filament:cache-components
+   sudo -u www-data php artisan route:clear
+   sudo -u www-data php artisan view:clear
+   sudo -u www-data php artisan queue:restart
+   sudo systemctl reload php8.5-fpm
+   sudo -u www-data php artisan restic:diagnose
+   ```
+
+4. Reload the administrator UI and verify both sidebar entries, all three Restic tabs, the exporter settings page and the Restic host's view/edit pages. Filament bypasses its compiled component cache in console mode, so a passing `restic:diagnose` or CLI route listing cannot verify these web pages. Check the existing Prometheus target after the next scrape.
+5. Verify each linked node with `restic:diagnose-node HOST_ID NODE_ID`. Compare actual queued operation outcomes when validating backups; fresh CLI readiness does not prove a completed backup or restore. This update never requires reinitializing a repository or discarding keys.
+
+The earlier migration, restore and backend limits in [RELEASE_HARDENING.md](RELEASE_HARDENING.md) remain applicable. For a missing-table repair, follow [INSTALL_PANEL.md](INSTALL_PANEL.md); do not reset or roll back the database to repair installation.

@@ -1,0 +1,21 @@
+diff --git a/router/router.go b/router/router.go
+index d5b543b..b78d6aa 100644
+--- a/router/router.go
++++ b/router/router.go
+@@ -12,6 +12,7 @@ import (
+ 	"github.com/apex/log"
+ 	"github.com/gin-gonic/gin"
+ 	"github.com/pelican/wings/config"
++	ibyterestic "github.com/pelican/wings/ibyte/restic"
+ 	"github.com/pelican/wings/remote"
+ 	"github.com/pelican/wings/router/middleware"
+ 	wserver "github.com/pelican/wings/server"
+@@ -185,6 +186,8 @@ func Configure(m *wserver.Manager, client remote.Client) *gin.Engine {
+ 			files.DELETE("/pull/:download", middleware.RemoteDownloadEnabled(), deleteServerPullRemoteFile)
+ 		}
+ 
++		ibyterestic.Register(server.Group("/restic"), m, router.Group("/api/restic", middleware.RequireAuthorization()))
++
+ 		backup := server.Group("/backup")
+ 		{
+ 			backup.POST("", postServerBackup)

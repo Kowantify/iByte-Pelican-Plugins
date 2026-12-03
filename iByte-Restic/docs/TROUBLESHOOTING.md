@@ -1,5 +1,21 @@
 # Troubleshooting
 
+## Admin pages missing / Restic links throw a route-not-defined 500
+
+If plugins are enabled and CLI diagnostics pass, but the sidebar omits Restic or Prometheus and a native backup-host link reports `filament.admin.resources.restic-backups.index` missing, check Filament's compiled component registry. A registry generated while the plugins were disabled/incompatible omits their resources and pages. Filament ignores that cache in console mode, so CLI route listings can pass while web requests fail.
+
+Finish all plugin imports and activation, then run from the Panel directory as its service user:
+
+```bash
+sudo -u www-data php artisan filament:clear-cached-components
+sudo -u www-data php artisan filament:cache-components
+sudo -u www-data php artisan route:clear
+sudo -u www-data php artisan view:clear
+sudo systemctl reload php8.5-fpm
+```
+
+Use the actual service user/PHP unit. Reload the browser and verify the Restic Servers, Stats and Administrative tabs, Prometheus settings, and the Restic host's view/edit pages. Component caching should remain enabled during acceptance. Unauthenticated requests must still redirect to login. This UI repair does not require a queue restart, repository changes, key rotation or Wings installation.
+
 ## Deletion safety binding unavailable / another plugin replaced it
 
 The expected guarded ServerDeletionService did not resolve in the failing process. Older wording blamed another plugin without identifying one. Stale workers, incomplete plugin boot and competing bindings require runtime evidence to distinguish.

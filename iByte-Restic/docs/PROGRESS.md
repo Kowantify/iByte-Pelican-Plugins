@@ -159,3 +159,20 @@ Final bootstrap regression also proves a newer upstream release cannot block rol
 
 
 Repository cleanup final check: revalidate the live plan under backup/server locks on every retry, and bind physical removal to the confirmed repository-location digest. Targeted real deletion/refusal tests pass after that change (62.707s), including location drift; both Linux binaries rebuilt. Source/style/syntax, 14 mocked inner-installer cases, eight bootstrap cases and complete source/plugin/distribution/manifest/six-ELF validation pass. No production access, repository cleanup or publication was performed.
+
+## 2026-11-19: Upgrade compatibility and Wings rc.3 delivery
+
+- Panel 2.0.3 and exporter/addon 2.0.1 accept compatible Panel 1.x upgrades. Node release labels no longer replace protocol/capability checks.
+- Source, fixture, package and operator-authorized deployment evidence: [upgrade-compatibility-2026-11-19.txt](evidence/upgrade-compatibility-2026-11-19.txt).
+- All three plugins are enabled on rc.4; required bindings and both nodes are ready. Existing Prometheus scraping, fresh node collection and Restic addon metrics pass. A subsequent normal backup create was observed as succeeded; no manual backup/restore/retry was submitted.
+- Separate rc.3 node delivery includes verified amd64/arm64 binaries and prior-addon rollback. No production Wings replacement or ARM64 runtime acceptance was performed. Follow [INSTALL_WINGS.md](INSTALL_WINGS.md).
+
+## 2026-11-20: Web-only admin registry repair
+
+The prior backend/CLI acceptance missed a stale Filament component registry generated while the plugins were incompatible. Console mode bypasses that registry. After a protected cache backup, native component clear/rebuild, route/view clear and PHP reload restored the pages. Six real HTTP-kernel GET renders with web-mode component caching enabled returned 200 and both sidebar links; actual anonymous HTTPS requests returned 302 to login. No plugin source/Wings change or queue operation was required. See [dated evidence](evidence/admin-component-cache-2026-11-20.txt).
+
+## 2026-12-02: Automatic latest-source Wings installation
+
+Added install-wings.sh as the default operator entry: anonymously resolve the latest published upstream Wings release and current public Restic patch commit, apply, build/install and check authenticated readiness. It handles no existing binary/unit and a stopped service, preserves private configuration, checks active Restic work and retains a verified previous daemon for rollback. Existing nodes need no node-ID or preview option. Fresh nodes still require their normal Panel configuration and a one-time numeric node ID for initial Restic profile creation.
+
+The retired Kowantify/Restic-Wings URL returns anonymous 404; the public source is Kowantify/iByte-Pelican-Plugins. Seven disposable installer cases pass, including fresh/stopped state, repeated runs, download/patch failures and failed-health rollback. Native Linux rc.4 helper tests (including active job/journal guards) and patched route-auth isolation pass. A real anonymous build against rc.4 succeeded before changing either running daemon. See the dated evidence and INSTALL_LATEST_WINGS.md for validation layers.

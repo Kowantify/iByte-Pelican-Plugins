@@ -8,6 +8,7 @@ use App\Models\Server;
 use App\Models\User;
 use App\Services\Backups\DeleteBackupService;
 use IByte\Restic\Nodes\Transport;
+use IByte\Restic\Nodes\NodeContract;
 use IByte\Restic\Support\Compatibility;
 use IByte\Restic\Support\Installation;
 use Illuminate\Support\Facades\Cache;
@@ -66,8 +67,8 @@ final class RepositoryRemoval
                 $reject('Repository deletion requires verified HTTPS on the original node.');
             }
             $ready = $transport->client($server->node)->get('/api/servers/'.$server->uuid.'/restic/readiness')->throw()->json();
-            if (($ready['repository_delete'] ?? null) !== 'empty-local-v1' || ($ready['version'] ?? null) !== '3.0.0-preview.2'
-                || ($ready['protocol'] ?? null) !== 1 || ($ready['ready'] ?? null) !== true || ($ready['profiles'][$repo->profile] ?? null) !== 'local') {
+            if (($ready['repository_delete'] ?? null) !== 'empty-local-v1' || ! NodeContract::ready($ready)
+                || ($ready['profiles'][$repo->profile] ?? null) !== 'local') {
                 $reject('Update the matching Wings addon before repository deletion. No snapshots were removed.');
             }
             $backups = $server->backups()->where('backup_host_id', $host->id)->get();

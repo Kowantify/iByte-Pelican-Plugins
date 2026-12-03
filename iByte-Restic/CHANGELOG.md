@@ -1,5 +1,28 @@
 # Changelog
 
+## Latest-source Wings installer (2026-12-02)
+
+- Add one entry point, `install-wings.sh`: anonymously fetch the latest published Wings source and this public repository's current Restic patch, apply it, build/install and verify authenticated health. No GitHub login, published addon release, manual compiler setup or preview flag is required.
+- Resolve immutable source commits on every run, verify the downloaded Go toolchain checksum and retain newer upstream dependency versions. Current upstream selection is v1.0.0-rc.4; no Wings release number is hardcoded into this installer.
+- Support fresh installations and stopped services. Reuse existing private profiles/keys, optionally configure a fresh profile with `--node-id`, preserve the previous daemon and automatically roll back a failed health check. An unchanged daemon does not overwrite the real rollback copy or restart an already-running service.
+- Block updates during saved running Restic operations or unresolved restore journals. The helper's addon marker follows the engine release constant instead of a duplicated string.
+- Confirm that the public repo is `Kowantify/iByte-Pelican-Plugins`. The retired `Kowantify/Restic-Wings` URL returns 404 and may trigger Git's credential prompt. All new source downloads use anonymous HTTPS; Go/Git interactive authentication is disabled.
+- Seven isolated source-installer scenarios and native Linux helper/route tests pass. See [installation](docs/INSTALL_LATEST_WINGS.md) and [validation evidence](docs/evidence/latest-source-installer-2026-12-02.txt). The older offline bundles remain reproducible; no new Panel schema or restore acceptance claim is introduced.
+
+## Admin page cache repair (2026-11-20)
+
+- Rebuild Filament's compiled component registry after re-enabling the updated plugins. The stale registry was generated while Restic and the exporter were incompatible, so web requests lost both sidebar entries and the `filament.admin.resources.restic-backups.index` route. Restic links on the native backup-host pages then threw a 500.
+- CLI registration and backup diagnostics bypass this web-only cache and did not establish admin UI availability. Verification now exercises the HTTP kernel with component caching enabled: all three Restic tabs, the exporter page and the native Restic backup-host view/edit return 200 with both navigation links present. Actual unauthenticated HTTPS requests return 302 to login.
+- Add the Filament component clear/rebuild commands to upgrade and troubleshooting instructions. This is an operational cache repair: Panel 2.0.3, the plugin source/ZIPs, Wings and existing repositories/keys are unchanged. See [the dated evidence](docs/evidence/admin-component-cache-2026-11-20.txt).
+
+## Panel package 2.0.3 / Wings rc.3 update (2026-11-19)
+
+- Use Pelican's native `^1.0.0-rc.2` compatibility range instead of an exact Panel release. Runtime service detection and required container bindings still fail closed when an actual integration is unavailable.
+- Accept newer Wings/addon release labels through authenticated node identity, Restic protocol 1 and per-operation capabilities. Keep profile, recovery escrow, generation and deletion guards. Maintenance and export now explicitly require protocol 1 too.
+- Rebase the isolated routing and x/net security dependency patches onto official Wings v1.0.0-rc.3 (`b32b813ac79bcddfb873cd27d959148aebd457ed`), build with Go 1.27.4, and preserve the existing Restic engine protocol and private runtime.
+- Package the new Wings delivery separately. Verify known stock rc.1/rc.2/rc.3 or recorded managed binaries before replacement. Add digest-verified `--rollback-previous` to restore the previous addon; retain original-stock rollback. New upstream releases no longer invalidate an already verified bootstrap bundle.
+- Operator-authorized Panel rc.4 deployment: all three affected plugins enabled, native service/binding checks passed, both linked nodes ready, PHP reloaded, queue gracefully refreshed and the existing Prometheus target returned to `up`. No manual backup/restore/retry or production Wings replacement was performed. See the dated evidence and [Wings update guide](docs/INSTALL_WINGS.md) for validation limits.
+
 ## Panel package 2.0.2 (queue-process binding diagnostics)
 
 - When a required Panel service resolves to the wrong implementation, log the expected and resolved classes, resolved source file, PID and SAPI. The handled exception includes the same process-specific details, allowing queue/web conflicts to be diagnosed against a fresh CLI report.

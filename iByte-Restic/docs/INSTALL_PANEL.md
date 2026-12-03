@@ -1,13 +1,22 @@
 # Install or update the Panel plugin
 
-Test against the pinned Pelican Panel v1.0.0-rc.2 and Wings addon 3.0.0 targets recorded in `compatibility/versions.json`. Package 2.0.2 includes process-specific compatibility binding diagnostics; 2.0.1 fixed PHP interface detection. Review RELEASE_HARDENING.md for remaining acceptance limits.
+Panel package 2.0.3 supports `^1.0.0-rc.2` and checks the actual required Panel services at runtime. Wings compatibility follows authenticated node identity, Restic protocol 1 and operation capabilities; release/build pins in `compatibility/versions.json` are metadata. Review RELEASE_HARDENING.md for remaining acceptance limits.
 
-1. For a new node, install the matching Wings addon 3.0.0 first (INSTALL_WINGS.md). Keep profiles, keys and rollback state. Existing compatible Wings addon 3.0.0 nodes need no reinstall for this Panel-only update.
-2. In **Admin > Plugins > Import from file**, upload `Panel Plugin/ibyte-restic-v2.0.2.zip`, then use Install if offered. Update over the existing plugin ID; do not uninstall, unlink nodes or delete backups.
+1. For a new node, install the matching Restic protocol 1 addon first (INSTALL_WINGS.md). Keep profiles, keys and rollback state. Existing compatible Restic protocol 1 addon nodes need no reinstall for this Panel-only update.
+2. In **Admin > Plugins > Import from file**, upload `Panel Plugin/ibyte-restic-v2.0.3.zip`, then use Install if offered. Update over the existing plugin ID; do not uninstall, unlink nodes or delete backups.
 3. Wait for native installation success. Upload alone does not prove dependencies, assets or migrations completed; keep the existing queue worker and Panel scheduler running.
-4. Restart the actual long-lived Panel worker after installation so it loads the new code. For a service named pelican-queue: `sudo systemctl restart pelican-queue`.
+4. After all plugin imports and activation finish, rebuild Filament's compiled component registry and clear compiled routes/views. Reload PHP and gracefully refresh the actual long-lived worker:
 
-   From the Panel directory, run `sudo -u www-data php artisan restic:diagnose`. It checks source files, locked and installed runtime packages and safety bindings without contacting nodes. If not ready, see TROUBLESHOOTING.md. Existing configured hosts can be kept; steps below cover new setup.
+   ```bash
+   sudo -u www-data php artisan filament:clear-cached-components
+   sudo -u www-data php artisan filament:cache-components
+   sudo -u www-data php artisan route:clear
+   sudo -u www-data php artisan view:clear
+   sudo -u www-data php artisan queue:restart
+   sudo systemctl reload php8.5-fpm
+   ```
+
+   From the Panel directory, run `sudo -u www-data php artisan restic:diagnose`. It checks required Panel services and safety bindings without contacting nodes. Separately verify the sidebar and admin pages in a web request: console diagnostics bypass Filament's compiled component cache. If not ready, see [troubleshooting](TROUBLESHOOTING.md). Existing configured hosts can be kept; steps below cover new setup.
 
    For escrow/check failures, open **Restic Backups > Administrative > Node diagnostics**, select the host and linked node, and optionally copy an operation ID from Needs attention. This read-only check fetches no keys and never resubmits a job.
 5. Create **Admin > Backup Hosts**, choose Schema **Restic**, explicitly link the correct nodes, select local filesystem and profile `default`, then save. That page contains basic storage configuration and the native backup list.
@@ -28,7 +37,7 @@ If a previous incomplete install left missing tables, use **Restic Backups > Adm
 
 ```bash
 sudo -u www-data php artisan restic:repair-installation
-sudo systemctl restart pelican-queue
+sudo -u www-data php artisan queue:restart
 ```
 
 Use your actual service user/unit. Repair preserves existing data and handles tables missing despite recorded migrations. It cannot reconstruct historical keys lost from a deleted database table for an offline/deleted node. Never use migrate:fresh, reset or rollback for repair. Wings/S3 remain independent.

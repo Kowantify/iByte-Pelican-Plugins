@@ -23,7 +23,7 @@ final class OperationDiagnostics
             return 'A trusted connection to Wings could not be established. Check connectivity, DNS and the TLS certificate; do not disable TLS verification.';
         }
         if ($exception->getMessage() === 'Restic node identity/version handshake failed.') {
-            return 'The Wings identity/version header does not match the supported addon. Verify the node ID and install Wings addon preview.2.';
+            return 'The Wings identity header does not match this node or a Restic-enabled build. Verify the node ID and install a Restic protocol 1 Wings build.';
         }
 
         return 'The response could not be validated. Check node diagnostics and protected logs; existing keys remain preserved.';

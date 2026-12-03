@@ -1,38 +1,68 @@
-# Install or update one Wings node
+# Update Wings while keeping Restic
 
-Download `ibyte-restic-wings-v3.0.0-preview.2.zip` and extract it, or use `release/Wings Installer` from the full package. Copy the **entire Wings Installer folder** to the node. This unpublished package is self-contained:
+For the current one-command installation/update flow, use [INSTALL_LATEST_WINGS.md](INSTALL_LATEST_WINGS.md). It anonymously fetches the latest upstream source and Restic patch, builds, installs and checks health, including stopped/fresh installations. The rest of this page describes the earlier immutable rc.3 offline delivery.
 
-```text
-Wings Installer/
-  install.sh
-  README.md
-  payload/       (matching Wings, Restic, helper, installer and checksums)
-```
+## Historical rc.3 offline delivery
 
-Open a terminal in that folder and run:
+The latest published Pelican Wings release checked on 2026-11-19 is [v1.0.0-rc.3](https://github.com/pelican/wings/releases/tag/v1.0.0-rc.3), commit `b32b813ac79bcddfb873cd27d959148aebd457ed`. Its name still denotes a release candidate. This delivery compiles the existing Restic protocol 1 addon into that upstream release with Go 1.27.4 and the existing x/net v0.60.0 security dependency patch.
 
-```bash
-sudo bash install.sh --allow-preview --node-id NUMBER
-```
+Use [the rc.3 Wings bundle](../release/ibyte-restic-wings-v1.0.0-rc.3-v3.0.0-preview.2.zip), or copy the entire [rc.3 installer folder](../release/Wings%20Installer%20v1.0.0-rc.3/). The previous rc.1 delivery remains available for reference. A normal upstream Wings binary omits `/api/restic`; installing it over this addon stops Restic operations. Monitoring uses the stock Wings API and needs no Wings addon of its own.
 
-Replace NUMBER with this node's ID from Panel Admin > Nodes. Run on the Wings node, not a separate Panel machine. No GitHub repository, internet download, compiler, manual hash entry or --artifacts argument is needed. Keep payload next to install.sh; paths containing spaces and running from another working directory are supported. Both Linux amd64 and arm64 binaries are included; the script selects automatically.
+## Before updating one node
 
-The script verifies its inner installer, manifest and selected binaries before execution. The inner installer checks existing Pelican Wings/version/systemd/config, preserves configuration and game/repository/key data, backs up the current daemon, installs atomically, verifies authenticated addon health and rolls back failed startup. Existing private profiles are preserved; the standard local install provisions profile default. Node ID is required rather than guessed. An unknown/custom binary or unsupported version fails before replacement.
+1. Update the Panel plugin to 2.0.3 or newer. The exporter and Restic metrics addon are 2.0.1. Their manifest range is `^1.0.0-rc.2`; changing compatible Panel versions does not require another package release.
+2. Wait for active backups, restores, transfers and repository maintenance to finish. Temporarily avoid starting new work on that node during the daemon restart. Upgrade one node and verify it before proceeding to the next.
+3. Keep a protected backup of the node configuration, private Restic profiles and installer state. Preserve `/etc/pelican`, `/var/lib/ibyte-restic-installer`, repositories and keys. The installer also saves the current daemon before replacement.
+4. Check the actual Wings unit with `systemctl show wings --property=ExecStart --value`. The defaults are service `wings` and native config `/etc/pelican/config.yml`; supply `--service UNIT --config FILE` consistently if your installation uses other values. The installer detects the executable from that unit.
 
-Verify files without changing the node: `bash install.sh --verify-only`. Roll back using the same copied folder:
+## Install the copied bundle
+
+Copy the ZIP to the Wings machine and extract it into a new directory, or copy the complete installer folder including `payload/`. Open a terminal in the extracted `Wings Installer` folder:
 
 ```bash
-sudo bash install.sh --allow-preview --node-id NUMBER --rollback
+bash install.sh --verify-only
+sudo bash install.sh --allow-preview --node-id NODE_ID
 ```
 
-Run one node at a time without active addon work. Supported build targets are official Pelican Wings v1.0.0-rc.1 on Linux/systemd amd64/arm64. This remains a staging preview. Real Ubuntu 24.04 WSL2 amd64/systemd/Docker installation, preview.1-to-preview.2 upgrade, repeat installation, failed-start automatic rollback and stock rollback passed with a mocked offline-server Panel inventory. Arm64 is built and inspected but has no runtime acceptance. Full distributed and production restore gates remain blocked; see RELEASE_HARDENING.md.
+Replace `NODE_ID` with that machine's Panel node ID. Run this on the Wings machine. A separate Panel host does not receive a Wings binary. Both amd64 and arm64 payloads are included and selected automatically. No compiler, GitHub credentials, manual digest or network download is required.
 
-When publishing, set GITHUB_REPOSITORY=OWNER/REPO during packaging. That produces the smaller install.sh/README folder and downloads the exact tested assets over HTTPS with automatic verification. The --repository override is available after a real release exists. No GitHub release has been published from this checkout. No remote download-and-execute pipe or encoded executable payload is used. Advanced --artifacts/--config/--service/--binary/--profile/--state/--repository-root options remain available; normal unpublished installs need none of them.
+The existing installer still requires `--allow-preview`; this does not establish new production restore acceptance. It checks pinned payload digests, accepts official stock rc.1/rc.2/rc.3 or the managed binary recorded in installer state, preserves config/profiles/data, deploys atomically, checks authenticated addon health and restores the previous daemon on a failed startup. Unknown/custom or externally replaced binaries are refused. A newly published upstream release cannot invalidate the selected verified bundle.
 
-Defaults: service wings, native config /etc/pelican/config.yml, addon config /etc/pelican/ibyte-restic.json, repository base /var/lib/ibyte-restic/repositories, installer state /var/lib/ibyte-restic-installer. Never discard node private state/profile files to upgrade.
+## Verify before proceeding
 
-After installation, use the matching Panel ZIP and link the node explicitly to its Restic host with profile default. New keys are escrowed before dispatch. The screenshot's recovery-escrow error means key preparation/export or validation failed before a backup was dispatched; the screenshot alone cannot identify its exact cause. This package contains the matching node implementation. If the error persists after a verified update, inspect protected node logs and approved profile configuration; do not disable escrow, regenerate keys or wipe a repository.
+On the Wings node, use the executable shown by the unit if different from the standard location:
 
-The bundled node also supports password-confirmed local whole-repository deletion, including retained deleted/transferred sources. It advertises force_repository_delete=local-v1. Installation never invokes that operation. Physical S3 removal remains unsupported; see RECOVERY.md.
+```bash
+sudo /usr/local/bin/wings version
+sudo systemctl is-active wings
+sudo journalctl -u wings --since '5 minutes ago' --no-pager
+```
 
-This build also advertises repository_generations=local-v1. After deletion, the next native manual or scheduled backup can create a fresh numbered local repository and random key on the same backup host. The old leaf must be proven absent; old keys/history stay available and late old jobs remain scoped to the old location. Install this Wings update first, then import the matching Panel ZIP and restart the actual queue worker. No manual key reset is needed. Existing paths, offline nodes and unresolved restores are never interpreted as safe-to-delete data.
+Expect `1.0.0-rc.3+ibyte.3.0.0-preview.2` and an active unit. The addon label remains unchanged because its engine and protocol are unchanged.
+
+On the Panel machine, from the Panel installation directory:
+
+```bash
+sudo -u www-data php artisan restic:diagnose
+sudo -u www-data php artisan restic:diagnose-node HOST_ID NODE_ID
+```
+
+Expect Panel readiness, node protocol 1, recovery support and the original profile mapping. Confirm the existing Prometheus target is up and the node collection succeeds. Verify an operator-approved backup through the normal UI before upgrading the next node; a readiness response alone does not establish a completed backup or restore.
+
+## Revert this update while retaining the previous Restic addon
+
+From the same copied installer folder:
+
+```bash
+sudo bash install.sh --allow-preview --node-id NODE_ID --rollback-previous
+```
+
+This verifies both the current managed binary and the saved previous binary's digest, then restores that previous addon and updates installer identity. It preserves configuration, repositories and keys. Use any custom `--service` / `--config` options again. Check the service and Panel node diagnosis afterwards.
+
+The separate `--rollback` / `--uninstall` action restores the original pre-addon stock daemon. That action removes Restic API availability while retaining its data, so it is not the usual way to revert this rc.3 update. Do not erase installer state or reinitialize repositories to resolve a failed upgrade.
+
+## Build and verification record
+
+The isolated route-registration and dependency patches are in [wings-addon/patches](../wings-addon/patches/). [build-wings-restic.sh](../wings-addon/scripts/build-wings-restic.sh) pins the official rc.3 commit. After a build, [package-wings-update.php](../scripts/package-wings-update.php) produces this separate delivery and checks the unchanged private Restic runtimes.
+
+See [the dated compatibility evidence](evidence/upgrade-compatibility-2026-11-19.txt) for exact validation layers. The rc.3 binaries were built for both architectures; Linux route and helper fixtures ran without production node access. A new production Wings installation, ARM64 runtime and full restore acceptance were not performed in this change. Existing [release hardening limits](RELEASE_HARDENING.md) continue to apply.

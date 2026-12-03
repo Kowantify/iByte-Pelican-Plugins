@@ -1,6 +1,6 @@
-# iByte Restic 2.0.2
+# iByte Restic 2.0.3
 
-Import and install this folder's ZIP with Pelican's Admin Plugins UI. The plugin discovers required Panel service classes and methods at runtime; it does not load an embedded compatibility JSON or require exact source hashes. No Panel core files are modified. Read the source release's README, native restore API limitations, SECURITY and acceptance checklist before enabling a host.
+Import and install this folder's ZIP with Pelican's Admin Plugins UI. The manifest supports `^1.0.0-rc.2`; required Panel services and bindings are checked at runtime. Nodes must provide authenticated identity, Restic protocol 1 and the required operation capabilities; their release labels may advance. Exact build/install artifact digests remain verified. Read the source release's README, native restore API limitations, SECURITY and acceptance checklist before enabling a host.
 
 Fresh repositories only. Explicit node links and a matching provisioned node credential profile are mandatory. A durable Panel queue and a shared, lock-capable cache are required. Restart native queue workers through your normal deployment process after plugin code changes. Runtime contract checks do not replace acceptance checks after major Panel API changes.
 

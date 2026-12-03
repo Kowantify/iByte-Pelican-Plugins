@@ -9,7 +9,7 @@ $bootstrap = str_replace(
     [hash_file('sha256', $root.'/.build/release-artifacts/NODE-SHA256SUMS'), hash_file('sha256', $root.'/.build/release-artifacts/install-wings-restic.sh'), $releaseUrl],
     str_replace("\r\n", "\n", $template)
 );
-$directory = $root.'/release/Wings Installer';
+$directory = $wingsInstallerDirectory ?? $root.'/release/Wings Installer';
 if (! is_dir($directory)) {
     mkdir($directory, 0755, true);
 }
@@ -49,7 +49,7 @@ if ($releaseUrl === '') {
     }
     $mode = 'GitHub download mode; release assets are fetched and verified automatically.';
 }
-file_put_contents($directory.'/README.md', "# Install on one Wings node\n\n".$mode."\n\nCopy this entire folder to the Wings node, then open a terminal in it and run:\n\n```bash\nsudo bash install.sh --allow-preview --node-id NUMBER\n```\n\nReplace NUMBER with this node's ID from Panel Admin > Nodes. Run on the Wings node, not a separate Panel machine. Keep payload/ next to install.sh when present. No hash entry, compiler, GitHub setup or --artifacts argument is needed. Existing Pelican Wings v1.0.0-rc.1 on Linux/systemd amd64/arm64 is required.\n\nCheck files without changing the node: `bash install.sh --verify-only`. Roll back: `sudo bash install.sh --allow-preview --node-id NUMBER --rollback`.\n\nThe installer checks compatibility, preserves config/repositories/game files, backs up Wings and rolls back a failed startup. This is a staging preview; real Linux/systemd acceptance is outstanding.\n");
+file_put_contents($directory.'/README.md', "# Install on one Wings node\n\n".$mode."\n\nCopy this entire folder to the Wings node, then open a terminal in it and run:\n\n```bash\nsudo bash install.sh --allow-preview --node-id NUMBER\n```\n\nReplace NUMBER with this node's ID from Panel Admin > Nodes. Run on the Wings node, not a separate Panel machine. Keep payload/ next to install.sh when present. No hash entry, compiler, GitHub setup or --artifacts argument is needed. Official Pelican Wings rc.1, rc.2 or rc.3, or an existing iByte-managed build, on Linux/systemd amd64/arm64 is required.\n\nCheck files without changing the node: `bash install.sh --verify-only`. Restore the original stock daemon: `sudo bash install.sh --allow-preview --node-id NUMBER --rollback`.\n\nThe installer checks compatibility, preserves config/repositories/game files, backs up Wings and rolls back a failed startup. This is a staging preview; real Linux/systemd acceptance is outstanding.\n");
 echo 'Readable Wings bootstrap: ', strlen($bootstrap), " bytes\n";
 foreach ($nodeLicenses as $name => $license) {
     file_put_contents($directory.'/README.md', "\n<details><summary>".$name." license</summary>\n\n```text\n".str_replace("\r\n", "\n", $license)."\n```\n</details>\n", FILE_APPEND);

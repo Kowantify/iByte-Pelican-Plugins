@@ -11,7 +11,7 @@ foreach (['scripts', '.build/release-artifacts', 'release'] as $directory) {
 copy($project.'/scripts/bootstrap-wings.sh', $fixture.'/scripts/bootstrap-wings.sh');
 $nodeFiles = [];
 foreach (['amd64', 'arm64'] as $arch) {
-    foreach (['ibyte-pelican-wings-restic-v1.0.0-rc.1-v3.0.0-preview.2-linux-', 'ibyte-node-tool-v3.0.0-preview.2-linux-', 'restic-0.19.1-linux-'] as $prefix) {
+    foreach (['ibyte-pelican-wings-restic-v1.0.0-rc.3-v3.0.0-preview.2-linux-', 'ibyte-node-tool-v3.0.0-preview.2-linux-', 'restic-0.19.1-linux-'] as $prefix) {
         $nodeFiles[] = $prefix.$arch;
     }
 }

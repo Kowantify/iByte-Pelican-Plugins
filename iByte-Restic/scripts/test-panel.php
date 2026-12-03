@@ -122,7 +122,7 @@ check(count($fields) === 4 && $fields[1]->getName() === 'configuration.profile',
 
 // Exercise the real official ZIP import and install service. Frontend asset build commands
 // are faked explicitly; this is not a browser import/install test.
-config(['app.version' => '1.0.0-rc.1']);
+config(['app.version' => '1.0.0-rc.2']);
 Process::fake();
 $upload = new UploadedFile($root.'/release/Panel Plugin/'.$panelZipName, 'renamed-plugin.zip', 'application/zip', null, true);
 $plugins = app(PluginService::class);
@@ -130,7 +130,7 @@ $imported = $plugins->downloadPluginFromFile($upload);
 check($imported === 'ibyte-restic', 'official plugin ZIP import accepts package root and derives correct ID');
 Plugin::refreshRows();
 $plugin = Plugin::findOrFail('ibyte-restic');
-check($plugin->isCompatible() && in_array(ResticProvider::class, $plugin->getProviders(), true), 'official plugin discovery finds provider and exact version');
+check($plugin->isCompatible() && ! $plugin->isPanelVersionStrict() && in_array(ResticProvider::class, $plugin->getProviders(), true), 'official plugin discovery finds provider and compatible version range');
 $plugins->installPlugin($plugin);
 check(Plugin::findOrFail('ibyte-restic')->status === PluginStatus::Enabled, 'official install lifecycle enables plugin and runs plugin migration (asset commands mocked)');
 check(Schema::hasColumn('ibyte_restic_operations', 'metrics'), 'native plugin installer applies the new metric migration to the pre-existing operations table');

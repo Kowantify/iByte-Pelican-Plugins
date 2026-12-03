@@ -2,7 +2,7 @@
 # iByte Restic: install the TESTED Wings pair from adjacent files or GitHub.
 set -Eeuo pipefail
 VERSION=3.0.0-preview.2
-UPSTREAM=v1.0.0-rc.1
+UPSTREAM=v1.0.0-rc.3
 URL='__DEFAULT_URL__'
 NODE_SHA='__NODE_SHA__'
 INSTALLER_SHA='__INSTALLER_SHA__'
@@ -16,7 +16,7 @@ while (($#)); do
   --repository) REPOSITORY=${2:?}; shift 2;;
   --artifacts) SOURCE=${2:?}; shift 2;;
   --verify-only) VERIFY=1; shift;;
-  --rollback|--uninstall) ROLLBACK=1; args+=("$1"); shift;;
+  --rollback-previous|--rollback|--uninstall) ROLLBACK=1; args+=("$1"); shift;;
   *) args+=("$1"); shift;;
  esac
 done
@@ -39,11 +39,8 @@ files=(install-wings-restic.sh NODE-SHA256SUMS "ibyte-pelican-wings-restic-$UPST
 if [[ -z $SOURCE ]]; then
  [[ $URL == https://github.com/*/releases/download/v3.0.0-preview.2 ]] || die 'Release is not published yet. Supply --repository OWNER/REPO after publication, or --artifacts DIR for local testing.'
  command -v curl >/dev/null || die 'curl is required.'
- # New upstream versions block installation, never rollback of a verified original.
- if [[ $ROLLBACK == 0 ]]; then
-  latest=$(curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 30 --output /dev/null --write-out '%{url_effective}' https://github.com/pelican/wings/releases/latest)
-  [[ $latest == "https://github.com/pelican/wings/releases/tag/$UPSTREAM" ]] || die 'Latest upstream Wings has not been tested with this addon. Existing node preserved.'
- fi
+ # Verify this selected release's artifacts below. A newer upstream release
+ # does not invalidate a verified bundle; the inner installer checks the node.
  for file in "${files[@]}"; do
   curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 300 --max-filesize 209715200 "$URL/$file" --output "$work/$file"
  done

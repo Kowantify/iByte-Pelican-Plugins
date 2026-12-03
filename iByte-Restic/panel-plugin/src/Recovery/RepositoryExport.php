@@ -5,6 +5,7 @@ namespace IByte\Restic\Recovery;
 use App\Models\Node;
 use App\Models\User;
 use IByte\Restic\Nodes\Transport;
+use IByte\Restic\Nodes\NodeContract;
 use IByte\Restic\Support\Compatibility;
 use IByte\Restic\Support\Installation;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ final class RepositoryExport
         abort_unless(Cache::add('ibyte-restic:repo-export:'.hash('sha256', $request->fullUrl()), true, 120), 410);
         $node = Node::whereKey($repository->node_id)->where('scheme', 'https')->firstOrFail();
         $ready = $transport->client($node)->get('/api/restic/readiness')->throw()->json();
-        abort_unless(($ready['version'] ?? null) === '3.0.0-preview.2' && ($ready['retained_export'] ?? null) === 'v1' && ($ready['ready'] ?? false) === true && ($ready['profiles'][$repository->profile] ?? null) === $repository->backend, 409);
+        abort_unless(NodeContract::ready($ready) && ($ready['retained_export'] ?? null) === 'v1' && ($ready['profiles'][$repository->profile] ?? null) === $repository->backend, 409);
         $response = $transport->client($node)->timeout(1800)->withOptions(['stream' => true])->post('/api/restic/repository-export', $payload)->throw();
         $body = $response->toPsrResponse()->getBody();
         RecoveryVault::audit('repository-export-started', $repository->id, $request->user()->id);

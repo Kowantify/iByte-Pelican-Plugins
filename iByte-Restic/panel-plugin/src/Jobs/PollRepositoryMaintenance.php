@@ -3,6 +3,7 @@
 namespace IByte\Restic\Jobs;
 
 use App\Models\Node;
+use IByte\Restic\Nodes\NodeContract;
 use IByte\Restic\Nodes\Transport;
 use IByte\Restic\Storage\StorageReport;
 use IByte\Restic\Support\Compatibility;
@@ -54,7 +55,7 @@ final class PollRepositoryMaintenance implements ShouldQueue
             $payload = json_decode($row->payload, true, flags: JSON_THROW_ON_ERROR);
             try {
                 $ready = $transport->client($node)->timeout(10)->get('/api/restic/readiness')->throw()->json();
-                if (($ready['version'] ?? null) !== '3.0.0-preview.2' || ($ready['retained_maintenance'] ?? null) !== 'v1' || ($ready['ready'] ?? false) !== true || ($ready['profiles'][$payload['profile']] ?? null) !== $payload['backend']) {
+                if (! NodeContract::ready($ready) || ($ready['retained_maintenance'] ?? null) !== 'v1' || ($ready['profiles'][$payload['profile']] ?? null) !== $payload['backend']) {
                     $this->unknown();
 
                     return;

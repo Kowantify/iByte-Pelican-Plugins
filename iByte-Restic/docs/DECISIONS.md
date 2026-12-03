@@ -70,3 +70,15 @@ Use three registered ListRecords routes within the existing admin-only resource 
 ### 2026-10-16 hardening scope
 
 Increment preview versions while any acceptance or supported-API/security gate remains open; stable 3.0.0 requires all gates. User authorizes disposable Linux testing and new lifecycle/maintenance/alerts/optional transfer/export work, not production access. Never mask dependency findings or fake a writer fence using only SetRestoring. Preserve stock clients and the three-tab UI. New final-backup transitions must persist authorization intent without storing admin passwords, wait asynchronously for verified completion, and refuse destructive continuation if identity, source state or escrow changes. Optional relocation must preserve its source until destination verification; avoid arbitrary shell/paths and unbounded Panel proxy copies.
+
+### 2026-11-19: Compatible upgrades without release-label locks
+
+Use the native Panel caret range and actual service/binding detection. Node compatibility follows authenticated identity, protocol and per-operation capabilities; a new release label alone is not a protocol break. Exact source and artifact pins remain required for reproducible builds and installer provenance. Package rc.3 independently of the preserved rc.1 delivery. Distinguish previous-addon rollback from original-stock rollback. Operator-authorized production Panel checks and isolated fixtures are recorded in the dated evidence; they do not establish a new restore acceptance claim.
+
+### 2026-11-20: Separate web admin acceptance from CLI readiness
+
+A native Filament registry is used only outside console mode. Do not add a plugin workaround that disables caching or modifies core code to compensate for a stale generated registry. Rebuild it after all related imports/activation and verify real HTTP-kernel rendering with component caching enabled; backend bindings, CLI route presence and successful metrics scraping establish separate properties.
+
+### 2026-12-02: One public source installer
+
+The user explicitly requested a simple download/patch/install/verify flow even without running Wings. Use source archives with immutable commit identities and an automatically verified private compiler; do not depend on addon GitHub releases or Git credential helpers. Resolve the upstream published non-prerelease channel on every run, keep compatible routing patches generic and preserve newer dependency versions. An incompatible source contract fails before replacement. Existing profiles supply node identity; a truly fresh host needs standard Panel enrollment before authenticated runtime health can pass. Retain immutable offline packages as historical alternatives, not the default update path.

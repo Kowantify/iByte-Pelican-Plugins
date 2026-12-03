@@ -43,6 +43,25 @@ Thumbs.db
 **/.env.*
 **/*.log
 
+# Private runtime material and local exports; public release archives are added explicitly.
+**/.ssh/
+**/secrets/
+**/*credentials*.json
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.sql
+**/*.sqlite
+**/*.sqlite3
+**/*.dump
+**/exports/
+**/snapshots/
+**/artifacts/
+**/*.zip
+**/*.7z
+**/*.tar.gz
+
 # Local ops/session probe scripts (never published)
 iByte-EggChanger/tests/deploy-*.sh
 iByte-EggChanger/tests/final-*.sh
